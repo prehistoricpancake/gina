@@ -1,0 +1,31 @@
+<h2>Date</h2>
+<p>20 Dec 2026</p>
+<h2>Participants</h2>
+<ul>
+<li><ac:link><ri:user ri:account-id="712020:961fd1f2-2a00-4113-ab2a-f466d16aed95" ri:local-id="aaa"/></ac:link></li>
+</ul>
+<h2>Action items</h2>
+<ac:task-list ac:task-list-id="list-1">
+<ac:task>
+<ac:task-id>1</ac:task-id>
+<ac:task-uuid>uuid-1</ac:task-uuid>
+<ac:task-status>incomplete</ac:task-status>
+<ac:task-body><span class="placeholder-inline-tasks">Write the spike notes <ac:link><ri:user ri:account-id="60ad2d2a06bf0c006a42fa84" ri:local-id="bbb"/></ac:link> </span></ac:task-body>
+</ac:task>
+<ac:task>
+<ac:task-id>2</ac:task-id>
+<ac:task-uuid>uuid-2</ac:task-uuid>
+<ac:task-status>complete</ac:task-status>
+<ac:task-body><span class="placeholder-inline-tasks">Ask Priya to review the demo video script</span></ac:task-body>
+</ac:task>
+</ac:task-list>
+<h2>Decisions</h2>
+<ac:adf-extension>
+<ac:adf-node type="decision-list">
+<ac:adf-attribute key="local-id">dl-1</ac:adf-attribute>
+<ac:adf-node type="decision-item">
+<ac:adf-attribute key="local-id">di-1</ac:adf-attribute>
+<ac:adf-attribute key="state">DECIDED</ac:adf-attribute>
+</ac:adf-node>
+</ac:adf-node>
+</ac:adf-extension>

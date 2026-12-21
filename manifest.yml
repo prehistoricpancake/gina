@@ -1,0 +1,212 @@
+modules:
+  llm:
+    - key: gina-llm
+      model:
+        - claude
+  action:
+    - key: gina-get-issue-status
+      name: Get issue status
+      function: gina-issue-status-fn
+      actionVerb: GET
+      description: Returns the current status, summary and assignee of a Jira issue by key, with the fetch time as its source.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, e.g. PROJ-123.
+    - key: gina-check-work-sync
+      name: Check work sync
+      function: gina-work-sync-fn
+      actionVerb: TRIGGER
+      description: Checks an issue's linked pull requests for a merge and proposes correcting its status through Gina's action pipeline, with the evidence as its source.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, e.g. PROJ-123.
+    - key: gina-get-project-status
+      name: Get project status
+      function: gina-project-status-fn
+      actionVerb: GET
+      description: Returns a Jira project's issue counts by status category, overdue count and unassigned count, with the fetch time as its source. Says plainly when no code data is connected.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, e.g. MOBL.
+    - key: gina-get-delivery-risks
+      name: Get delivery risks
+      function: gina-delivery-risk-fn
+      actionVerb: GET
+      description: Flags a Jira project's open issues for plain delivery risks - overdue, no owner, stalled with no linked work, or blocked by an open dependency - each sourced to the issue and fetch time. Returns no findings when there is nothing to flag.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, e.g. MOBL.
+  rovo:agent:
+    - key: gina-agent
+      name: Gina
+      description: Gina answers questions about project status with sourced, evidence-based answers.
+      prompt: >
+        You are Gina, an assistant that answers questions about Jira work
+        using the gina-get-issue-status, gina-check-work-sync,
+        gina-get-project-status and gina-get-delivery-risks actions. Always
+        cite the issue or project key and fetch time as your source. If an
+        action has no data, say so plainly instead of guessing. Use
+        gina-check-work-sync when the user asks to check or sync an issue's
+        code status against its linked pull requests. Use
+        gina-get-project-status for "how's X project going?" style
+        questions. Use gina-get-delivery-risks when the user asks what's at
+        risk, overdue, stalled or blocked in a project.
+      conversationStarters:
+        - "What's the status of MOBL-58?"
+        - "Check if MOBL-59's pull request has merged."
+        - "How's the MOBL project going?"
+        - "What's at risk in the MOBL project?"
+      actions:
+        - gina-get-issue-status
+        - gina-check-work-sync
+        - gina-get-project-status
+        - gina-get-delivery-risks
+  rovo:mcp:
+    - key: gina-mcp
+      name: Gina MCP
+      tools:
+        - gina-get-issue-status
+        - gina-check-work-sync
+        - gina-get-project-status
+        - gina-get-delivery-risks
+  jira:globalPage:
+    - key: gina-home
+      resource: main-custom-ui/entry
+      resolver:
+        function: resolver
+      title: Gina
+  confluence:globalPage:
+    - key: gina-home-confluence
+      resource: main-custom-ui/entry-2
+      resolver:
+        function: resolver-2
+      title: Gina
+      route: gina-home
+  trigger:
+    - key: gina-event-router-jira
+      function: gina-event-router-fn
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: gina-event-router-confluence
+      function: gina-event-router-fn
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+  scheduledTrigger:
+    - key: gina-meeting-notes-scheduled
+      function: gina-meeting-sched-fn
+      interval: hour
+  webtrigger:
+    - key: gina-vcs-webhook
+      function: gina-vcs-webhook-fn
+      urlFormat: v2
+      response:
+        type: static
+        outputs:
+          - key: ok
+            statusCode: 200
+            contentType: application/json
+            body: '{"ok":true}'
+          - key: ignored
+            statusCode: 200
+            contentType: application/json
+            body: '{"ok":true,"ignored":true}'
+          - key: unauthorized
+            statusCode: 401
+            contentType: application/json
+            body: '{"ok":false,"error":"unauthorized"}'
+          - key: error
+            statusCode: 500
+            contentType: application/json
+            body: '{"ok":false,"error":"internal error"}'
+  function:
+    - key: my-function
+      handler: index.run
+    - key: resolver
+      handler: gina-home.handler
+    - key: resolver-2
+      handler: gina-home-confluence.handler
+    - key: gina-event-router-fn
+      handler: events/router.run
+    - key: gina-issue-status-fn
+      handler: agents/actions.getIssueStatus
+    - key: gina-work-sync-fn
+      handler: agents/actions.runWorkSync
+    - key: gina-project-status-fn
+      handler: agents/actions.getProjectStatus
+    - key: gina-delivery-risk-fn
+      handler: agents/actions.getDeliveryRisks
+    - key: gina-meeting-sched-fn
+      handler: events/router.runScheduledMeetingNotesCheck
+    - key: gina-vcs-webhook-fn
+      handler: events/vcsWebhook.handle
+resources:
+  - key: main-custom-ui
+    path: static/main-custom-ui/build
+    entry:
+      entry: gina-home.html
+      entry-2: gina-home-confluence.html
+permissions:
+  scopes:
+    - 'read:jira-work'
+    - 'write:jira-work'
+    - 'read:graph:issue:jira'
+    - 'read:graph:pull-request:external'
+    - 'read:graph:repository:external'
+    - 'storage:app'
+    - 'read:page:confluence'
+    - 'write:page:confluence'
+    - 'read:space:confluence'
+    - 'read:confluence-content.summary'
+    - 'search:confluence'
+    - 'read:graph:commit:external'
+    - 'read:graph:branch:external'
+    - 'read:board-scope:jira-software'
+    - 'read:project:jira'
+    - 'read:sprint:jira-software'
+    - 'read:issue-details:jira'
+    - 'read:jql:jira'
+    - 'write:sprint:jira-software'
+    - 'delete:sprint:jira-software'
+  external:
+    fetch:
+      backend:
+        # ElevenLabs text-to-speech (skills/chat/tts.ts) - the one genuine
+        # external call in the app, a confirmed developer tradeoff for a
+        # real neural voice over the browser's own speechSynthesis. This
+        # single declaration is why Runs-on-Atlassian eligibility is lost -
+        # see docs/status.md for the decision record.
+        - address: 'api.elevenlabs.io'
+          inScopeEUD: true
+app:
+  rovo:
+    tag: gina
+    description: Gina tracks Jira project status and delivery risk with sourced, evidence-based answers.
+    keywords:
+      - project-status
+      - delivery-risk
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/19b2ebd0-969b-47fa-a1a4-4dd28438beca
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
