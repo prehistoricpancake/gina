@@ -1765,6 +1765,82 @@ function devSectionStyle(isFirst) {
     };
 }
 
+// A report can cover more than just whichever single project is currently
+// loaded above - a developer reviewing several projects at once (e.g.
+// before a status meeting) picks exactly which ones to include here,
+// rather than exporting and re-exporting one at a time.
+function ExportReportSection({ availableProjects, defaultProjectKey }) {
+    const [selected, setSelected] = useState(() => new Set(defaultProjectKey ? [defaultProjectKey] : []));
+    const [exporting, setExporting] = useState(false);
+    const [message, setMessage] = useState('');
+
+    function toggle(key) {
+        setSelected((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) {
+                next.delete(key);
+            } else {
+                next.add(key);
+            }
+            return next;
+        });
+    }
+
+    function exportReport() {
+        const projectKeys = Array.from(selected);
+        if (projectKeys.length === 0) {
+            setMessage('Select at least one project.');
+            return;
+        }
+        setExporting(true);
+        setMessage('');
+        invoke('exportProjectStatusReport', { projectKeys })
+            .then((r) => {
+                setExporting(false);
+                if (!r.ok) {
+                    setMessage(r.error);
+                    return;
+                }
+                const blob = new Blob([r.csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `gina-status-report-${projectKeys.join('-')}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            })
+            .catch((e) => { setExporting(false); setMessage(e?.message ?? String(e)); });
+    }
+
+    if (!availableProjects || availableProjects.length === 0) {
+        return null;
+    }
+
+    return (
+        <div style={col(10)}>
+            <Heading size="small">Export report</Heading>
+            <span style={subtleText({ fontSize: 13 })}>
+                Pick which projects to include - the report covers each one&apos;s status summary and
+                delivery risks.
+            </span>
+            <div style={row(14, 'center', true)}>
+                {availableProjects.map((p) => (
+                    <label key={p.key} style={{ ...row(6, 'center'), fontSize: 13, cursor: 'pointer' }}>
+                        <input type="checkbox" checked={selected.has(p.key)} onChange={() => toggle(p.key)} />
+                        {p.key}
+                    </label>
+                ))}
+            </div>
+            {message && <span style={subtleText({ fontSize: 13 })}>{message}</span>}
+            <div>
+                <Button onClick={exportReport} isLoading={exporting}>Export report</Button>
+            </div>
+        </div>
+    );
+}
+
 function OverviewTab({
     statusProjectKey, setStatusProjectKey, availableProjects, projectsError, loadStatus, statusLoading, homeStatus,
     activity, activityLoading,
@@ -1824,6 +1900,8 @@ function OverviewTab({
                     </div>
                 )}
             </div>
+
+            <ExportReportSection availableProjects={availableProjects} defaultProjectKey={statusProjectKey} />
 
             <div style={col(12)}>
                 <Heading size="small">Activity</Heading>

@@ -9,6 +9,7 @@ import * as executor from './actions/executor';
 import { setSettings, getSettings } from './store/settings';
 import { getActionLog, listRecentActivity, listAllActivity, toAuditCsv } from './store/actionLog';
 import { getProjectStatus } from './skills/status/projectStatus';
+import { toProjectStatusReportCsv } from './skills/status/report';
 import { getDeliveryRisks } from './skills/deliveryRisk/check';
 import { proposeMeetingNotesTasks } from './skills/meetingNotes/propose';
 import { getOrCreateWebhookSecret, rotateWebhookSecret } from './store/vcsWebhook';
@@ -266,6 +267,25 @@ resolver.define('getGinaHomeStatus', async (req) => {
 
 resolver.define('getActivity', async () => {
     return listRecentActivity(20);
+});
+
+// A combined project-status report across one or more projects the
+// developer picks - the same real status/risk reads getGinaHomeStatus
+// already does, one project at a time, just scoped to a chosen set and
+// flattened into a downloadable file instead of the Overview tab's view.
+resolver.define('exportProjectStatusReport', async (req) => {
+    const projectKeys: string[] = req.payload?.projectKeys ?? [];
+    if (projectKeys.length === 0) {
+        return { ok: false, error: 'Select at least one project.' };
+    }
+    const rows = await Promise.all(projectKeys.map(async (projectKey) => {
+        const [status, risks] = await Promise.all([
+            getProjectStatus(projectKey),
+            getDeliveryRisks(projectKey),
+        ]);
+        return { projectKey, status, risks };
+    }));
+    return { ok: true, csv: toProjectStatusReportCsv(rows) };
 });
 
 // Phase 4.1: which Confluence space holds a project's meeting notes.

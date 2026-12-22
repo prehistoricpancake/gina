@@ -753,3 +753,23 @@ intended behavior when a PR references a key that isn't real and exactly one pro
 tracked, not a bug.
 
 309 tests passing, deployed clean - dev v11.32.0, production v3.16.0.
+
+## Added a multi-project status export report
+
+"Add an export report as well, you can do check which projects to scope for the project
+status." A new "Export report" section on the Overview tab, below Delivery risks - a
+checkbox per real project in the account (reusing the same `listJiraProjects` list every
+other picker already uses), defaulting to whichever project is currently loaded, letting a
+developer bundle several projects into one combined report instead of exporting one at a
+time.
+
+- New `src/skills/status/report.ts`: `toProjectStatusReportCsv()`, a pure function (4 new
+  tests) producing a two-section CSV - a project-status summary table, then a delivery-risk
+  detail table - from the same `getProjectStatus()`/`getDeliveryRisks()` reads the Overview
+  tab and `getGinaHomeStatus` already use, just scoped to a chosen set of projects instead
+  of one.
+- New `exportProjectStatusReport` resolver, same download pattern as the existing audit-log
+  CSV export (Blob + object URL + a synthetic click).
+- Verified live: the checkbox grid lists every real project in the account, and clicking
+  Export report with MOBL selected completed cleanly with no error.
+- 313 tests passing (309 + 4 new), deployed clean - dev v11.34.0, production v3.18.0.
