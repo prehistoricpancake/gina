@@ -844,3 +844,15 @@ automation capability - had zero representation in onboarding at all.
 - Verified live: reopening a real PR against the already-deployed webhook flipped the step
   from "Not yet" to "Done" immediately, showing the real timestamp.
 - 329 tests passing (3 new), deployed clean - dev v11.43.0, production v3.29.0.
+
+## Reverted the VCS-connection first-run checklist step
+
+Undid the just-added 4th checklist item ("Connect a code platform") - back to the
+original 3-step checklist (track a project / meeting notes space / try Gina). Kept
+the backend webhook-received tracking (`recordWebhookReceived`/`getLastWebhookReceivedAt`,
+`lastWebhookReceivedAt` on `getFirstRunState`) in place since it's harmless and may be
+useful later; only the UI representation of it is gone. The GitHub/GitLab/Bitbucket
+webhook connection itself is unaffected either way - this only touched how onboarding
+displayed it.
+
+- 329 tests passing, deployed clean - dev v11.44.0, production v3.30.0.
