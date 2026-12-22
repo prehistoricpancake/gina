@@ -1,4 +1,4 @@
-import { getOrCreateWebhookSecret } from '../store/vcsWebhook';
+import { getOrCreateWebhookSecret, recordWebhookReceived } from '../store/vcsWebhook';
 import { parseVcsEvent, extractIssueKeys, NormalizedVcsEvent } from '../skills/workSync/webhookParse';
 import { getIssue, pickDefaultIssueTypeId } from '../context/jira';
 import { findTransitionTo, DONE_STATUS_NAMES, IN_PROGRESS_STATUS_NAMES, targetStatusNamesFor } from '../skills/workSync/transitions';
@@ -34,6 +34,7 @@ export async function handle(request: WebTriggerRequestLike): Promise<StaticWebh
         console.log('vcsWebhook: rejected - path secret did not match');
         return { outputKey: 'unauthorized' };
     }
+    await recordWebhookReceived();
 
     let body: any;
     try {

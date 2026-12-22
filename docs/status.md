@@ -824,3 +824,23 @@ real) or have been deleted since. Previously this just failed the approval with 
   every link built from that entry (Activity feed, "view it" links) would keep pointing at
   a key that was never real.
 - 326 tests passing (4 new), deployed clean - dev v11.42.0, production v3.28.0.
+
+## First-run checklist now covers all four compulsory setup steps, not three
+
+"Update first run checklist to show all compulsory steps for the app to run." The
+checklist tracked Track a project / Meeting notes space / Try Gina (3 of 3), but VCS
+connection - a whole tab's worth of real one-time setup, needed for the PR-driven
+automation capability - had zero representation in onboarding at all.
+
+- Added a 4th checklist item, "Connect a code platform," with a genuine, verifiable
+  completion signal rather than a guess: `recordWebhookReceived()` stores a timestamp in
+  KVS the moment any webhook request passes the secret check (events/vcsWebhook.ts),
+  exposed via `getFirstRunState`'s new `lastWebhookReceivedAt`. Secret *existing* was never
+  proof anyone had pasted the URL anywhere real; a webhook that actually arrived is.
+  Explains plainly in the not-done state that this step is only needed for PR-driven
+  automation, not status/risk/meeting-notes features.
+  "You're all set" now covers all four (project tracked, notes space, code platform,
+  sample issue tried) instead of silently leaving the 4th out of the count.
+- Verified live: reopening a real PR against the already-deployed webhook flipped the step
+  from "Not yet" to "Done" immediately, showing the real timestamp.
+- 329 tests passing (3 new), deployed clean - dev v11.43.0, production v3.29.0.

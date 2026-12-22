@@ -1,5 +1,6 @@
 jest.mock('../src/store/vcsWebhook', () => ({
     getOrCreateWebhookSecret: jest.fn(),
+    recordWebhookReceived: jest.fn(),
 }));
 jest.mock('../src/context/jira', () => ({
     getIssue: jest.fn(),

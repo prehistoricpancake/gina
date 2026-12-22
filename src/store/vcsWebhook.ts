@@ -28,3 +28,19 @@ export async function rotateWebhookSecret(): Promise<string> {
     await kvs.setSecret(SECRET_KEY, secret);
     return secret;
 }
+
+const LAST_RECEIVED_KEY = 'vcs-webhook-last-received-at';
+
+// The one honest signal that a repo has actually been connected: the secret
+// always exists from the moment anyone opens the VCS connections tab,
+// whether or not it's ever been pasted anywhere real, so its mere existence
+// can't tell the Get started checklist "is this step actually done." A
+// webhook request that passed the secret check (see events/vcsWebhook.ts)
+// is real, external proof the URL is live somewhere.
+export async function recordWebhookReceived(): Promise<void> {
+    await kvs.set(LAST_RECEIVED_KEY, new Date().toISOString());
+}
+
+export async function getLastWebhookReceivedAt(): Promise<string | null> {
+    return (await kvs.get<string>(LAST_RECEIVED_KEY)) ?? null;
+}

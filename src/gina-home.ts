@@ -12,7 +12,7 @@ import { getProjectStatus } from './skills/status/projectStatus';
 import { toProjectStatusReportCsv } from './skills/status/report';
 import { getDeliveryRisks } from './skills/deliveryRisk/check';
 import { proposeMeetingNotesTasks } from './skills/meetingNotes/propose';
-import { getOrCreateWebhookSecret, rotateWebhookSecret } from './store/vcsWebhook';
+import { getOrCreateWebhookSecret, rotateWebhookSecret, getLastWebhookReceivedAt } from './store/vcsWebhook';
 import {
     getTrackedProjects, addTrackedProject, removeTrackedProject,
     getTutorialSeen, setTutorialSeen, getSampleIssue, setSampleIssue,
@@ -444,12 +444,13 @@ resolver.define('rotateVcsWebhookSecret', async () => {
 // exist on this platform.
 resolver.define('getFirstRunState', async (req) => {
     const accountId = req.context.accountId;
-    const [trackedProjects, tutorialSeen, sampleIssue] = await Promise.all([
+    const [trackedProjects, tutorialSeen, sampleIssue, lastWebhookReceivedAt] = await Promise.all([
         getTrackedProjects(),
         getTutorialSeen(accountId),
         getSampleIssue(accountId),
+        getLastWebhookReceivedAt(),
     ]);
-    return { trackedProjects, tutorialSeen, sampleIssue };
+    return { trackedProjects, tutorialSeen, sampleIssue, lastWebhookReceivedAt };
 });
 
 // Phase 7's easier onboarding: real pickers instead of type-from-memory
