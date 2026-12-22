@@ -807,3 +807,20 @@ clickable link to the actual pull request, instead of a bare generic label.
 
 322 tests passing (2 updated for the new field), deployed clean - dev v11.41.0, production
 v3.27.0.
+
+## Approving a transitionIssue now recreates the issue if it's gone, instead of failing
+
+"If the issue had not been created, it should be created, when approving the
+transitionIssue bit." A transitionIssue proposal can outlive the issue it names - by
+approval time, the issue may never have existed (a PR referenced a key that was never
+real) or have been deleted since. Previously this just failed the approval with a 404.
+
+- `transitionIssue.execute()` now checks for a 404 specifically and, when found,
+  recreates the issue in the same project (Jira assigns a new key - there's no way to
+  force the original one) and, if the proposal named a target status, moves it straight
+  there, instead of leaving the approval dead on arrival.
+- `executor.ts`'s `approve()` and the auto-execute path in `propose()` both now refresh
+  the logged `target` to the recreated issue's real key when this happens - without this,
+  every link built from that entry (Activity feed, "view it" links) would keep pointing at
+  a key that was never real.
+- 326 tests passing (4 new), deployed clean - dev v11.42.0, production v3.28.0.

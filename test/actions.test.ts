@@ -94,6 +94,53 @@ describe('actions/transitionIssue', () => {
         await expect(transitionIssue.invert({ issueKey: 'MOBL-58', previousStatusName: 'To Do', newStatusName: 'Done' }))
             .rejects.toThrow(/no transition from the current status back to "To Do"/);
     });
+
+    it('recreates the issue under a new key when it was never created, and leaves it at its default status with no target given', async () => {
+        mockRequestJira
+            .mockResolvedValueOnce(jsonResponse(404, {})) // initial status check: gone
+            .mockResolvedValueOnce(jsonResponse(200, { issueTypes: [{ id: '10001', name: 'Task', subtask: false }] })) // pickDefaultIssueTypeId
+            .mockResolvedValueOnce(jsonResponse(201, { key: 'MOBL-105' })) // create
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { status: { name: 'To Do' } } })) // getStatusName(new key) - previousStatusName
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { status: { name: 'To Do' } } })); // getStatusName(new key) - newStatusName
+
+        const { inverse } = await transitionIssue.execute({ issueKey: 'MOBL-100', transitionId: '31' });
+
+        expect(inverse).toEqual({ issueKey: 'MOBL-105', previousStatusName: 'To Do', newStatusName: 'To Do' });
+        expect(mockRequestJira).toHaveBeenNthCalledWith(3, '/rest/api/3/issue', expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({
+                fields: { project: { key: 'MOBL' }, issuetype: { id: '10001' }, summary: 'Recreated: MOBL-100 was referenced but never created' },
+            }),
+        }));
+    });
+
+    it('recreates the issue and moves it to the proposal\'s target status when one was given', async () => {
+        mockRequestJira
+            .mockResolvedValueOnce(jsonResponse(404, {})) // initial status check: gone
+            .mockResolvedValueOnce(jsonResponse(200, { issueTypes: [{ id: '10001', name: 'Task', subtask: false }] })) // pickDefaultIssueTypeId
+            .mockResolvedValueOnce(jsonResponse(201, { key: 'MOBL-105' })) // create
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { status: { name: 'To Do' } } })) // getStatusName(new key) before moving
+            .mockResolvedValueOnce(jsonResponse(200, { transitions: [{ id: '31', to: { name: 'Done' } }] })) // getTransitions(new key)
+            .mockResolvedValueOnce(jsonResponse(204, {})) // the transition itself
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { status: { name: 'Done' } } })); // getStatusName(new key) after moving
+
+        const { inverse } = await transitionIssue.execute({ issueKey: 'MOBL-100', transitionId: '31', targetStatusName: 'Done' });
+
+        expect(inverse).toEqual({ issueKey: 'MOBL-105', previousStatusName: 'To Do', newStatusName: 'Done' });
+        expect(mockRequestJira).toHaveBeenNthCalledWith(6, expect.stringContaining('MOBL-105/transitions'), expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({ transition: { id: '31' } }),
+        }));
+    });
+
+    it('throws rather than recreate when the project has no issue type to create with', async () => {
+        mockRequestJira
+            .mockResolvedValueOnce(jsonResponse(404, {}))
+            .mockResolvedValueOnce(jsonResponse(200, { issueTypes: [] }));
+
+        await expect(transitionIssue.execute({ issueKey: 'MOBL-100', transitionId: '31' }))
+            .rejects.toThrow(/no issue type could be found to recreate it/);
+    });
 });
 
 describe('actions/comment', () => {

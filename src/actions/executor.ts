@@ -89,8 +89,14 @@ export async function propose(input: ProposeInput): Promise<ProposeResult> {
     }
 
     const { result, inverse } = await executeAction(input.action);
+    // See the matching comment in approve() - transitionIssue can recreate
+    // its target under a new key, and the logged target needs to follow it.
+    const target = input.action.type === 'transitionIssue' && input.target.kind === 'issue'
+        ? { ...input.target, id: (inverse as { issueKey: string }).issueKey }
+        : input.target;
     await appendActionLogEntry(actionId, {
         ...baseEntry,
+        target,
         status: 'executed',
         input: input.action.input,
         inverse,
@@ -123,10 +129,17 @@ export async function approve(actionId: string, actor: string): Promise<{ result
 
     const action = { type: entry.actionType, input: entry.input } as unknown as ProposedAction;
     const { result, inverse } = await executeAction(action);
+    // transitionIssue can recreate its target under a new key when the
+    // original issue no longer exists (see transitionIssue.ts's
+    // recreateAndTransition) - without this, the logged target (and every
+    // link built from it) would keep pointing at a key that was never real.
+    const target = entry.actionType === 'transitionIssue' && entry.target.kind === 'issue'
+        ? { ...entry.target, id: (inverse as { issueKey: string }).issueKey }
+        : entry.target;
     await appendActionLogEntry(actionId, {
         actionType: entry.actionType,
         status: 'executed',
-        target: entry.target,
+        target,
         input: entry.input,
         actor,
         at: new Date().toISOString(),

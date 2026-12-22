@@ -248,6 +248,29 @@ describe('executor approve/reject', () => {
         mockGetLog.mockResolvedValue([{ ...proposedEntry, status: 'rejected' }]);
         await expect(reject('act-1', 'jwambui')).rejects.toThrow(/expected "proposed"/);
     });
+
+    it('approve logs the recreated issue key as the target when transitionIssue recreated its issue under a new key', async () => {
+        const transitionEntry = {
+            actionType: 'transitionIssue',
+            status: 'proposed' as const,
+            target: { kind: 'issue', id: 'MOBL-100' },
+            input: { issueKey: 'MOBL-100', transitionId: '31', targetStatusName: 'Done' },
+            actor: 'vcs-webhook-github',
+            at: '2026-12-20T09:00:00.000Z',
+        };
+        mockGetLog.mockResolvedValue([transitionEntry]);
+        mockExecuteAction.mockResolvedValue({
+            result: undefined,
+            inverse: { issueKey: 'MOBL-105', previousStatusName: 'To Do', newStatusName: 'Done' },
+        });
+
+        await approve('act-1', 'jwambui');
+
+        expect(mockAppend).toHaveBeenCalledWith('act-1', expect.objectContaining({
+            status: 'executed',
+            target: { kind: 'issue', id: 'MOBL-105' },
+        }));
+    });
 });
 
 describe('executor undo', () => {
