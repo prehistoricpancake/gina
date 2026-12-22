@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gina - Privacy Policy</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #172B4D; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; margin-top: 32px; }
+  code { background: #F4F5F7; padding: 2px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Privacy Policy</h1>
+<p>Gina is an Atlassian Forge app that runs inside your own Jira and Confluence site. This
+page describes what it reads, what it stores, and the one external service it talks to.</p>
+
+<h2>What Gina accesses</h2>
+<p>With the permissions you grant at install, Gina reads:</p>
+<ul>
+  <li>Jira issues, projects, sprints, and boards in the sites you install it on.</li>
+  <li>Confluence pages and spaces in those same sites.</li>
+  <li>Webhook events from any GitHub, GitLab, or Bitbucket Cloud repository you connect
+    (pull request and push events only - Gina reads the PR/commit reference needed to match
+    it to a Jira issue, not repository code or contributor names/emails).</li>
+  <li>Documents you explicitly attach in the Ask Gina chat (<code>.txt</code>, <code>.md</code>,
+    <code>.pdf</code>, <code>.docx</code>), used only to answer that one question.</li>
+</ul>
+
+<h2>What Gina stores</h2>
+<p>All storage lives in Forge's own encrypted storage, scoped to the site that installed the
+app - never a separate server Gina's developer operates. This includes:</p>
+<ul>
+  <li>Project-level settings you configure (tracked projects, protected scope, action levels).</li>
+  <li>A log of actions Gina has proposed or taken, including the Atlassian account ID of
+    whoever approved, rejected, or undid each one - this is the one place Gina retains a
+    user identifier, and it persists for as long as the app stays installed, since an audit
+    trail that silently expired wouldn't be much of an audit trail.</li>
+  <li>Per-user onboarding state (e.g. whether you've seen the guided tour), also keyed by
+    account ID.</li>
+  <li>A randomly generated webhook secret, unique to your installation.</li>
+</ul>
+<p>Uninstalling the app removes its stored data for that installation.</p>
+
+<h2>The one external service</h2>
+<p>Real neural text-to-speech, via ElevenLabs, powers the optional "Read aloud" button on
+Gina's chat replies. When a developer has configured it, clicking that button sends only
+the text of that specific reply to ElevenLabs' API to synthesize audio - no account
+identifiers, no Jira or Confluence content beyond what's already in the reply. If it isn't
+configured, or a developer chooses not to enable it, Gina falls back to your browser's own
+built-in voice and nothing leaves Atlassian's platform at all. This is the only network call
+Gina makes to a service outside Atlassian.</p>
+
+<h2>What Gina does not do</h2>
+<p>Gina does not sell data, does not share what it reads or stores with third parties for
+advertising or marketing, and does not use your data to train any model.</p>
+
+<h2>Questions</h2>
+<p>Reach out to the contact listed on this app's Atlassian Marketplace/distribution listing
+with any privacy questions.</p>
+</body>
+</html>
