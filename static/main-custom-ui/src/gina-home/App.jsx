@@ -226,9 +226,9 @@ function AppHeading({ onOpenHelp }) {
                 <Heading size="large">Gina</Heading>
             </div>
             <p style={subtleText({ margin: 0 })}>
-                Gina is an agent built to keep your project on track, every single time - she watches
-                your Jira, Confluence and connected repositories and acts on what she finds, grounded
-                in real data and backed by evidence.
+                Gina keeps your team on track, always - she watches your Jira, Confluence and
+                connected repositories and acts on what she finds, grounded in real data and backed
+                by evidence.
             </p>
             <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {AGENT_CAPABILITIES.map((line, i) => (
