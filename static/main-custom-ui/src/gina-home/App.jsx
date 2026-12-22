@@ -2314,63 +2314,86 @@ function sourceDescriptor(source) {
     return { label: 'the Teamwork Graph' };
 }
 
-function QueueSection({ title, items, decide }) {
+// One lozenge color per action type, purely so a long list scans at a
+// glance (the same handful of types recur constantly) - not meaningful
+// beyond that, so picked for visual variety, not any status semantics.
+const ACTION_TYPE_APPEARANCE = {
+    transitionIssue: 'inprogress',
+    comment: 'default',
+    createIssue: 'new',
+    assign: 'default',
+    setDueDate: 'moved',
+    linkIssues: 'moved',
+    editPageSection: 'default',
+    createSprint: 'new',
+};
+
+function QueueCard({ item, decide, accent }) {
+    const description = describeAction(item.entry);
+    const link = activityLinkFor(item.entry);
+    return (
+        <div style={{ ...cardStyle({ padding: 0 }), overflow: 'hidden', boxShadow: `0 1px 3px ${token('color.border', '#DFE1E6')}` }}>
+            <div style={{ height: 3, background: accent }} />
+            <div style={{ padding: 14, ...col(10) }}>
+                <div style={{ ...row(8, 'center', true), justifyContent: 'space-between' }}>
+                    <div style={row(8, 'center')}>
+                        <Lozenge appearance={ACTION_TYPE_APPEARANCE[item.entry.actionType] ?? 'default'}>{item.entry.actionType}</Lozenge>
+                        <span style={subtleText({ fontSize: 13 })}>
+                            on {item.entry.target.kind}{' '}
+                            {link ? (
+                                <button onClick={() => router.open(link.path)} style={linkButtonStyle()}>{link.label}</button>
+                            ) : item.entry.target.id}
+                        </span>
+                    </div>
+                    <span style={subtleText({ fontSize: 12 })}>{item.entry.at}</span>
+                </div>
+
+                {description && <span style={{ fontSize: 14, fontWeight: 500 }}>{description}</span>}
+
+                {item.entry.sources?.length > 0 && (
+                    <div style={row(6, 'center', true)}>
+                        <span style={subtleText({ fontSize: 12 })}>Based on:</span>
+                        {item.entry.sources.map((s, i) => {
+                            const d = sourceDescriptor(s);
+                            const clickable = Boolean(d.path || d.url);
+                            return clickable ? (
+                                <button key={i} onClick={() => router.open(d.url ?? d.path)} style={chipStyle({ padding: '2px 8px', fontSize: 12 })}>
+                                    {d.label}
+                                </button>
+                            ) : (
+                                <span key={i} style={chipStyle({ padding: '2px 8px', fontSize: 12, cursor: 'default' })}>{d.label}</span>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {item.entry.preview && <span style={subtleText({ fontSize: 13 })}>{item.entry.preview}</span>}
+
+                <div style={{ borderTop: `1px solid ${token('color.border', '#DFE1E6')}`, paddingTop: 10, ...col(4) }}>
+                    <span style={subtleText({ fontSize: 12 })}>Proposed by {item.entry.actor}</span>
+                    <span style={subtleText({ fontSize: 12 })}>Why it needs approval: {item.entry.reason}</span>
+                </div>
+
+                <div style={{ ...row(8), justifyContent: 'flex-end' }}>
+                    <Button appearance="danger" onClick={() => decide(item, 'reject')}>Reject</Button>
+                    <Button appearance="primary" onClick={() => decide(item, 'approve')}>Approve</Button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function QueueSection({ title, items, decide, accent }) {
     return (
         <div style={col(12)}>
             <div style={row(8)}>
                 <Heading size="small">{title}</Heading>
                 <Badge appearance="neutral">{items.length}</Badge>
             </div>
-            {items.length === 0 && <span style={subtleText()}>Nothing here.</span>}
+            {items.length === 0 && <EmptyState header="Nothing here" description="This section is empty right now." />}
             {items.length > 0 && (
-                <div style={col(8)}>
-                    {items.map((item) => {
-                        const description = describeAction(item.entry);
-                        const link = activityLinkFor(item.entry);
-                        return (
-                            <div key={item.actionId} style={cardStyle()}>
-                                <div style={col(8)}>
-                                    <span>
-                                        <span style={{ fontWeight: 600 }}>{item.entry.actionType}</span> on {item.entry.target.kind}{' '}
-                                        {link ? (
-                                            <button onClick={() => router.open(link.path)} style={linkButtonStyle()}>{link.label}</button>
-                                        ) : item.entry.target.id}
-                                    </span>
-                                    {description && <span style={{ fontSize: 14 }}>{description}</span>}
-                                    {item.entry.sources?.length > 0 && (
-                                        <span style={subtleText({ fontSize: 13 })}>
-                                            Based on:{' '}
-                                            {item.entry.sources.map((s, i) => {
-                                                const d = sourceDescriptor(s);
-                                                return (
-                                                    <span key={i}>
-                                                        {i > 0 && ', '}
-                                                        {d.path || d.url ? (
-                                                            <button
-                                                                onClick={() => router.open(d.url ?? d.path)}
-                                                                style={{ ...linkButtonStyle(), fontSize: 13 }}
-                                                            >
-                                                                {d.label}
-                                                            </button>
-                                                        ) : d.label}
-                                                    </span>
-                                                );
-                                            })}
-                                        </span>
-                                    )}
-                                    <span style={subtleText({ fontSize: 13 })}>
-                                        Proposed by {item.entry.actor} at {item.entry.at}
-                                    </span>
-                                    <span style={subtleText({ fontSize: 13 })}>Why it needs approval: {item.entry.reason}</span>
-                                    {item.entry.preview && <span style={subtleText({ fontSize: 13 })}>{item.entry.preview}</span>}
-                                    <div style={row(8)}>
-                                        <Button appearance="primary" onClick={() => decide(item, 'approve')}>Approve</Button>
-                                        <Button appearance="danger" onClick={() => decide(item, 'reject')}>Reject</Button>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
+                <div style={col(10)}>
+                    {items.map((item) => <QueueCard key={item.actionId} item={item} decide={decide} accent={accent} />)}
                 </div>
             )}
         </div>
@@ -2401,8 +2424,18 @@ function QueueTab({ queue, queueActionMessage, decide }) {
                     {Object.entries(QUEUE_SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
                 </select>
             </div>
-            <QueueSection title="Needs review" items={sortedPropose} decide={decide} />
-            <QueueSection title="Escalated" items={sortedEscalate} decide={decide} />
+            <QueueSection
+                title="Needs review"
+                items={sortedPropose}
+                decide={decide}
+                accent={token('color.background.accent.teal.bolder', '#1D7F8C')}
+            />
+            <QueueSection
+                title="Escalated"
+                items={sortedEscalate}
+                decide={decide}
+                accent={token('color.background.accent.orange.bolder', '#A54800')}
+            />
         </div>
     );
 }
