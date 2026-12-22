@@ -2352,8 +2352,11 @@ function describeAction(entry) {
         return null;
     }
     switch (actionType) {
-        case 'transitionIssue':
-            return `Move ${input.issueKey}${input.expectedCurrentStatusName ? ` out of "${input.expectedCurrentStatusName}"` : ''} to a new status.`;
+        case 'transitionIssue': {
+            const from = input.expectedCurrentStatusName ? `from "${input.expectedCurrentStatusName}" ` : '';
+            const to = input.targetStatusName ? `to "${input.targetStatusName}"` : 'to a new status';
+            return `Move ${input.issueKey} ${from}${to}.`;
+        }
         case 'comment':
             return `Comment on ${input.issueKey}: "${input.body}"`;
         case 'createIssue':

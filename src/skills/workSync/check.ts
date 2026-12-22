@@ -63,7 +63,7 @@ export async function checkWorkSync(issueKey: string, cloudId: string, actor: st
     const proposeResult = await executor.propose({
         action: {
             type: 'transitionIssue',
-            input: { issueKey, transitionId: transition.id, expectedCurrentStatusName: currentStatusName },
+            input: { issueKey, transitionId: transition.id, expectedCurrentStatusName: currentStatusName, targetStatusName: transition.toName },
         },
         projectKey: issue.fields.project.key,
         target: { kind: 'issue', id: issueKey },

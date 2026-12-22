@@ -1,7 +1,7 @@
 import { getOrCreateWebhookSecret } from '../store/vcsWebhook';
 import { parseVcsEvent, extractIssueKeys, NormalizedVcsEvent } from '../skills/workSync/webhookParse';
 import { getIssue, pickDefaultIssueTypeId } from '../context/jira';
-import { findTransitionTo, DONE_STATUS_NAMES, IN_PROGRESS_STATUS_NAMES } from '../skills/workSync/transitions';
+import { findTransitionTo, DONE_STATUS_NAMES, IN_PROGRESS_STATUS_NAMES, targetStatusNamesFor } from '../skills/workSync/transitions';
 import { getTrackedProjects } from '../store/onboarding';
 import * as executor from '../actions/executor';
 import { Source } from '../llm/types';
@@ -66,8 +66,9 @@ export async function handle(request: WebTriggerRequestLike): Promise<StaticWebh
 
     let matchedAny = false;
     if (event.kind === 'merged') {
+        const targetStatusNames = targetStatusNamesFor(DONE_STATUS_NAMES, event.textToScan);
         for (const issueKey of issueKeys) {
-            if (await proposeStatusCorrection(issueKey, event, DONE_STATUS_NAMES)) {
+            if (await proposeStatusCorrection(issueKey, event, targetStatusNames)) {
                 matchedAny = true;
             }
         }
@@ -173,7 +174,7 @@ async function proposeStatusCorrection(issueKey: string, event: NormalizedVcsEve
         const result = await executor.propose({
             action: {
                 type: 'transitionIssue',
-                input: { issueKey, transitionId: transition.id, expectedCurrentStatusName: currentStatusName },
+                input: { issueKey, transitionId: transition.id, expectedCurrentStatusName: currentStatusName, targetStatusName: transition.toName },
             },
             projectKey: issue.fields.project.key,
             target: { kind: 'issue', id: issueKey },

@@ -16,6 +16,28 @@ interface JiraTransition {
     to: { name: string };
 }
 
+// A merged PR normally proposes DONE_STATUS_NAMES (see vcsWebhook.ts), but a
+// title, description, or branch name that's explicitly marked work-in-
+// progress or draft says the author doesn't consider the work finished,
+// regardless of whether the branch happened to merge - honor that signal
+// over the generic "merge means done" assumption rather than contradict the
+// author's own words. Deliberately narrow (checked once, against a short,
+// unambiguous word list) - this is a targeted override for one specific
+// mismatch, not a general-purpose intent classifier reading free text.
+const WIP_SIGNAL_PATTERN = /\b(wip|work[\s-]in[\s-]progress|draft|do[\s-]not[\s-]merge|dnm)\b/i;
+
+export function isMarkedWorkInProgress(text: string): boolean {
+    return WIP_SIGNAL_PATTERN.test(text);
+}
+
+// What a merged PR should actually propose, after checking for that
+// override. Only meant to be called from the merged path (vcsWebhook.ts
+// never calls this for an opened PR) - an opened PR already proposes
+// IN_PROGRESS_STATUS_NAMES on its own, so there's nothing to downgrade.
+export function targetStatusNamesFor(defaultNames: string[], textToScan: string): string[] {
+    return isMarkedWorkInProgress(textToScan) ? IN_PROGRESS_STATUS_NAMES : defaultNames;
+}
+
 export async function findTransitionTo(issueKey: string, targetNames: string[]): Promise<{ id: string; toName: string } | null> {
     const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/transitions`);
     if (!res.ok) {

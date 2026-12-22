@@ -102,7 +102,7 @@ describe('skills/workSync checkWorkSync', () => {
         expect(result.proposed).toBe(true);
         expect(result.message).toMatch(/Proposed moving it to "Done"/);
         expect(mockPropose).toHaveBeenCalledWith(expect.objectContaining({
-            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-59', transitionId: '31', expectedCurrentStatusName: 'In Progress' } },
+            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-59', transitionId: '31', expectedCurrentStatusName: 'In Progress', targetStatusName: 'Done' } },
             projectKey: 'MOBL',
             target: { kind: 'issue', id: 'MOBL-59' },
             actor: 'gina-agent',

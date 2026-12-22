@@ -9,6 +9,7 @@ jest.mock('../src/skills/workSync/transitions', () => ({
     DONE_STATUS_NAMES: ['Done', 'Closed', 'Resolved'],
     IN_PROGRESS_STATUS_NAMES: ['In Progress', 'In Review'],
     findTransitionTo: jest.fn(),
+    targetStatusNamesFor: jest.requireActual('../src/skills/workSync/transitions').targetStatusNamesFor,
 }));
 jest.mock('../src/actions/executor', () => ({
     propose: jest.fn(),
@@ -120,7 +121,7 @@ describe('events/vcsWebhook handle', () => {
 
         expect(result).toEqual({ outputKey: 'ok' });
         expect(mockPropose).toHaveBeenCalledWith(expect.objectContaining({
-            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-58', transitionId: '31', expectedCurrentStatusName: 'In Progress' } },
+            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-58', transitionId: '31', expectedCurrentStatusName: 'In Progress', targetStatusName: 'Done' } },
             target: { kind: 'issue', id: 'MOBL-58' },
             actor: 'vcs-webhook-github',
         }));
@@ -164,7 +165,7 @@ describe('events/vcsWebhook handle', () => {
         expect(result).toEqual({ outputKey: 'ok' });
         expect(mockFindTransitionTo).toHaveBeenCalledWith('MOBL-58', ['In Progress', 'In Review']);
         expect(mockPropose).toHaveBeenCalledWith(expect.objectContaining({
-            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-58', transitionId: '21', expectedCurrentStatusName: 'To Do' } },
+            action: { type: 'transitionIssue', input: { issueKey: 'MOBL-58', transitionId: '21', expectedCurrentStatusName: 'To Do', targetStatusName: 'In Progress' } },
             actor: 'vcs-webhook-github',
         }));
     });

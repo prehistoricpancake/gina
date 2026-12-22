@@ -773,3 +773,23 @@ time.
 - Verified live: the checkbox grid lists every real project in the account, and clicking
   Export report with MOBL selected completed cleanly with no error.
 - 313 tests passing (309 + 4 new), deployed clean - dev v11.34.0, production v3.18.0.
+
+## transitionIssue proposals now show the real target status; WIP-aware merge handling
+
+- Fixed the vague "Move MOBL-58 to a new status" card text: the target status name
+  (`transition.toName`, already returned by `findTransitionTo()`) was computed at
+  propose-time but never stored - only the raw numeric `transitionId` was. Added
+  `targetStatusName` to `TransitionIssueInput`, threaded through both call sites (the VCS
+  webhook handler and the work-sync skill), so cards now read "Move MOBL-58 from 'To Do' to
+  'In Progress'."
+- "Check comments and the name of the commit to determine the status to move, either in
+  progress or done": a merged PR whose title/description/branch name is explicitly marked
+  WIP/draft/"do not merge" now proposes moving the issue to In Progress rather than Done -
+  honoring the author's own stated intent over the generic "merge means done" assumption.
+  Deliberately narrow (a short, unambiguous keyword list - `isMarkedWorkInProgress()`), not
+  a general free-text intent classifier, to keep the webhook's existing reliability (the PR
+  lifecycle event stays the primary signal; this only overrides the one specific mismatch).
+- Reset the onboarding/tour state again on both environments (same per-account
+  `tutorialSeen` flag as before, nothing else touched) after this session's testing left
+  both showing "already seen."
+- 322 tests passing (9 new), deployed clean - dev v11.40.0, production v3.26.0.

@@ -8,6 +8,12 @@ export interface TransitionIssueInput {
     // When given and no longer true, execute() refuses rather than let Jira's
     // own transition-legality check be the only guard.
     expectedCurrentStatusName?: string;
+    // The human-readable status this transitionId actually leads to (Jira's
+    // own transitions API already returns it as `to.name` - see
+    // findTransitionTo()'s `toName`). Purely for display - the Approval
+    // queue card has nothing else to show besides a numeric transitionId
+    // without this, so every caller should pass it when it has one.
+    targetStatusName?: string;
 }
 
 export interface TransitionIssueInverse {
