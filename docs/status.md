@@ -673,3 +673,14 @@ Responding to "add a richer document upload, like pdf and word" - the chat tab's
   (`AppHeading`) pointing to the doc's GitHub page.
 - 309 tests passing, lint clean. Deployed clean on both environments across these changes;
   final versions dev v11.26.0, production v3.12.0.
+
+## User guide now renders natively inside the app, not just linked out to GitHub
+
+"We can't have this resolving on Atlassian?" - fair: linking out to a public GitHub page
+meant leaving Jira entirely, and depending on that repo staying reachable. Added a `Help`
+tab (hand-ported from `docs/user-guide.md`, same content, same reference sections and
+troubleshooting list) rendered directly in the Custom UI with the app's own components -
+nothing external, nothing that can go stale relative to what judges actually see. The
+header's "User guide" link now jumps straight to this tab (`setSelectedTab(7)`) instead of
+opening GitHub. Verified live: the tab renders correctly and the header link jumps to it.
+309 tests passing, deployed clean - dev v11.27.0, production v3.13.0.

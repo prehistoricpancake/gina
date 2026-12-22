@@ -218,7 +218,7 @@ function UploadIcon({ size = 16 }) {
     );
 }
 
-function AppHeading() {
+function AppHeading({ onOpenHelp }) {
     return (
         <div style={col(8)}>
             <div style={row(10)}>
@@ -235,10 +235,7 @@ function AppHeading() {
                     <li key={i} style={subtleText({ fontSize: 13 })}>{line}</li>
                 ))}
             </ul>
-            <button
-                onClick={() => router.open('https://github.com/prehistoricpancake/gina/blob/main/docs/user-guide.md')}
-                style={linkButtonStyle()}
-            >
+            <button onClick={onOpenHelp} style={linkButtonStyle()}>
                 User guide - every tab explained, plus troubleshooting
             </button>
         </div>
@@ -2642,6 +2639,148 @@ function DevToolsTab({
     );
 }
 
+// A plain heading + body block, reused for every Help section so the whole
+// tab reads as one consistent reference rather than a wall of text.
+function HelpSection({ title, children }) {
+    return (
+        <div style={col(6)}>
+            <Heading size="small">{title}</Heading>
+            <div style={{ ...subtleText({ fontSize: 13 }), display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+// The full user guide, rendered natively inside the app - judges and users
+// shouldn't have to leave Jira/Confluence to find out how a feature works,
+// and this never depends on an external link staying reachable.
+function HelpTab() {
+    return (
+        <div style={col(20)}>
+            <div style={col(4)}>
+                <Heading size="small">Help</Heading>
+                <span style={subtleText({ fontSize: 13 })}>
+                    Every tab explained, plus what to check if something doesn&apos;t behave the way
+                    you expect.
+                </span>
+            </div>
+
+            <HelpSection title="Before you start">
+                <p style={{ margin: 0 }}>
+                    Gina needs to be installed on both <strong>Jira</strong> and <strong>Confluence</strong> on
+                    the same site - she reads Confluence content for context and tracks meeting notes
+                    there. If only one is installed, anything that depends on the other will quietly
+                    fail or come back empty.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Get started tab">
+                <p style={{ margin: 0 }}>
+                    This is where you tell Gina what to watch. A two-minute guided tour auto-launches
+                    the first time anyone opens the app (replayable any time via &quot;Replay the
+                    tour&quot;), alongside a first-run checklist:
+                </p>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <li><strong>Track a project</strong> - the one thing every other feature needs.</li>
+                    <li><strong>Choose your meeting notes space</strong> - the Confluence space Gina scans for action items to turn into tasks.</li>
+                    <li><strong>Try Gina</strong> - creates one real, self-cleaning sample issue so you can see the whole propose → approve → done loop without touching real work.</li>
+                </ul>
+                <p style={{ margin: 0 }}>
+                    You can also pick which board to track for a project here, if it has more than
+                    one - that&apos;s the board new issues land on when Gina creates them.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Ask Gina (chat)">
+                <p style={{ margin: 0 }}>
+                    A tool-use chat, not a canned FAQ - every answer comes from a real read of Jira,
+                    Confluence, or your connected repositories, never an invented summary.
+                </p>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <li><strong>Status and risk</strong> - &quot;How&apos;s the MOBL project going?&quot;, &quot;What&apos;s at risk in MOBL?&quot;</li>
+                    <li><strong>Sprint health and forecasts</strong> - completion pace and backlog projections, always phrased as &quot;if this pace holds,&quot; never a guarantee.</li>
+                    <li><strong>Search Confluence</strong> - ask about anything written down in a tracked space.</li>
+                    <li><strong>Take action</strong> - ask it to create a task, comment, reassign, or transition an issue. Nothing writes directly - it proposes the action into the Approval queue, with a link straight there.</li>
+                    <li><strong>Attach a document</strong> - the paperclip icon accepts .txt, .md, .pdf and .docx as extra context for that question.</li>
+                    <li><strong>Voice</strong> - the mic button for input, &quot;Read aloud&quot; under any reply for output.</li>
+                </ul>
+            </HelpSection>
+
+            <HelpSection title="Overview tab">
+                <p style={{ margin: 0 }}>
+                    A sourced snapshot of the selected project: status counts, delivery risks, and
+                    recent activity, every figure traceable to when it was actually fetched. The
+                    Activity section shows the last 7 days of everything Gina has done or proposed,
+                    each row linking straight to the real issue, sprint, or page it touched.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Analytics tab">
+                <p style={{ margin: 0 }}>
+                    Throughput and pace for the selected project - how fast issues move, how stale
+                    open work is, and how often meeting notes or merged PRs actually drive a real
+                    change. Same project selector as Overview and Ask Gina; all three stay in sync.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="VCS connections tab">
+                <p style={{ margin: 0 }}>
+                    One URL and one secret, shown at the top - this single connection works for
+                    GitHub, GitLab, and Bitbucket Cloud alike. Gina figures out which platform sent a
+                    webhook from its payload shape, so there&apos;s nothing to configure per provider.
+                </p>
+                <p style={{ margin: 0 }}>
+                    Copy the URL, paste it into that repo&apos;s own webhook settings (exact steps per
+                    platform are on the cards in that tab), leave the provider&apos;s own secret field
+                    blank, and enable pull/merge-request and push events. From there: opening a PR
+                    that references an issue key proposes moving it to In Progress; merging it
+                    proposes moving it to Done - both still need approval. Rotating the secret
+                    invalidates every URL already pasted in, so only do that if you suspect it&apos;s
+                    leaked.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Approval queue tab">
+                <p style={{ margin: 0 }}>
+                    Every write Gina wants to make - from chat, a meeting note, a webhook, or an
+                    auto-escalation - waits here first, split into Needs review and Escalated.
+                    Approving executes it immediately, with a link to where it landed, and logs it to
+                    the Activity feed.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Settings tab">
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <li><strong>Action levels</strong> - per action type, choose auto, propose (default), escalate, or refuse. Even &quot;auto&quot; still re-checks evidence, protected scope and reversibility first.</li>
+                    <li><strong>Protected scope</strong> - issue keys, labels, or components Gina should never touch automatically, regardless of action level.</li>
+                    <li><strong>Shadow mode</strong> - logs what Gina would do without doing it, useful for trialling a more permissive setup first.</li>
+                    <li><strong>Export audit log</strong> - downloads a CSV of everything logged for the selected project.</li>
+                </ul>
+            </HelpSection>
+
+            <HelpSection title="Developer tools tab">
+                <p style={{ margin: 0 }}>
+                    Raw diagnostic spikes used while building Gina - only visible in a development
+                    environment, hidden automatically in production.
+                </p>
+            </HelpSection>
+
+            <HelpSection title="Troubleshooting">
+                <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <li><strong>No projects show up in a dropdown.</strong> Gina couldn&apos;t list your Jira projects - every picker falls back to a plain text field for the key in that case (e.g. MOBL).</li>
+                    <li><strong>Read aloud sounds robotic instead of a real voice.</strong> That&apos;s the built-in fallback working as designed - it means the ElevenLabs path failed: the key may not be set for this environment, it may have errored (check <code>forge logs</code> for a <code>textToSpeech:</code> line with the reason), or a very long reply&apos;s synthesis took longer than Forge&apos;s 25-second function limit.</li>
+                    <li><strong>Issues created by Gina aren&apos;t landing on the board.</strong> Confirm a board is tracked for that project on the Get started tab - without one, new issues land in the backlog instead of the active sprint.</li>
+                    <li><strong>A webhook isn&apos;t triggering anything.</strong> Confirm the URL pasted into the repo&apos;s settings matches the one currently shown exactly (rotating the secret changes it), and that pull/merge-request and push events are enabled.</li>
+                    <li><strong>Approval queue items don&apos;t seem to go anywhere after approving.</strong> They do - every approval links to exactly where the change landed, also recorded in the Overview tab&apos;s Activity list. A Jira notification (bell/email) is separate from Gina&apos;s own - Jira&apos;s native scheme only fires for writes to an existing issue, which is why a brand-new issue Gina creates includes a mention comment specifically to get one too.</li>
+                    <li><strong>Confluence content isn&apos;t showing up as context.</strong> Confirm Confluence is installed alongside Jira on the same site, and a meeting notes space is chosen on the Get started tab.</li>
+                    <li><strong>A document you uploaded didn&apos;t produce the task/answer you expected.</strong> If it names a project key that doesn&apos;t exist or has a typo, Gina passes it through as given and Jira correctly rejects it - re-check the key in the document itself.</li>
+                </ul>
+            </HelpSection>
+        </div>
+    );
+}
+
 function App() {
     const [echoResult, setEchoResult] = useState(null);
     const [devResult, setDevResult] = useState(null);
@@ -2758,7 +2897,7 @@ function App() {
     return (
         <div style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
             <div style={col(24)}>
-                <AppHeading />
+                <AppHeading onOpenHelp={() => setSelectedTab(7)} />
                 <div style={{ ...row(8), alignSelf: 'flex-start' }}>
                     <span style={{ fontWeight: 600, fontSize: 13 }}>Project:</span>
                     <ProjectSelect
@@ -2778,6 +2917,7 @@ function App() {
                         <Tab>VCS connections</Tab>
                         <Tab>Approval queue{queue ? ` (${queue.propose.length + queue.escalate.length})` : ''}</Tab>
                         <Tab>Settings</Tab>
+                        <Tab>Help</Tab>
                         {!isProduction && <Tab>Developer tools</Tab>}
                     </TabList>
                     <TabPanel>
@@ -2832,6 +2972,11 @@ function App() {
                     <TabPanel>
                         <div style={{ paddingTop: 16 }}>
                             <SettingsTab />
+                        </div>
+                    </TabPanel>
+                    <TabPanel>
+                        <div style={{ paddingTop: 16 }}>
+                            <HelpTab />
                         </div>
                     </TabPanel>
                     {!isProduction && (
