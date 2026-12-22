@@ -1946,7 +1946,7 @@ function formatDays(n) {
     return n < 1 ? 'under a day' : `about ${Math.round(n)} day${Math.round(n) === 1 ? '' : 's'}`;
 }
 
-function AnalyticsTab({ projectKey, setProjectKey, availableProjects, projectsError }) {
+function AnalyticsTab({ projectKey, setProjectKey, availableProjects, projectsError, onProposalsMade }) {
     const [loading, setLoading] = useState(false);
     const [analytics, setAnalytics] = useState(null);
     const [sprint, setSprint] = useState(null);
@@ -1972,7 +1972,10 @@ function AnalyticsTab({ projectKey, setProjectKey, availableProjects, projectsEr
             .then((r) => {
                 setNudging(false);
                 const parts = [];
-                if (r.proposed.length > 0) parts.push(`${plural(r.proposed.length, 'nudge')} proposed - check the Approval queue.`);
+                if (r.proposed.length > 0) {
+                    parts.push(`${plural(r.proposed.length, 'nudge')} proposed - check the Approval queue.`);
+                    onProposalsMade?.();
+                }
                 if (r.skippedUnassigned.length > 0) parts.push(`${plural(r.skippedUnassigned.length, 'issue')} skipped (no assignee).`);
                 setNudgeMessage(parts.length > 0 ? parts.join(' ') : 'Nothing overdue or stalled to nudge right now.');
             })
@@ -3185,6 +3188,7 @@ function App() {
                                 setProjectKey={setStatusProjectKey}
                                 availableProjects={availableProjects}
                                 projectsError={projectsError}
+                                onProposalsMade={loadQueue}
                             />
                         </div>
                     </TabPanel>
