@@ -2371,6 +2371,8 @@ function describeAction(entry) {
             return `Edit a section of Confluence page ${input.pageId}.`;
         case 'createSprint':
             return `Create a new sprint "${input.name}"${input.goal ? ` - goal: "${input.goal}"` : ''}.`;
+        case 'updateIssueSummary':
+            return `Rename ${input.issueKey} to "${input.summary}".`;
         default:
             return null;
     }
@@ -2410,6 +2412,7 @@ const ACTION_TYPE_APPEARANCE = {
     linkIssues: 'moved',
     editPageSection: 'default',
     createSprint: 'new',
+    updateIssueSummary: 'moved',
 };
 
 function QueueCard({ item, decide, accent }) {

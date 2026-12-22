@@ -134,7 +134,7 @@ describe('events/vcsWebhook handle', () => {
     });
 
     it('does nothing for an issue already in a done-like status', async () => {
-        mockGetIssue.mockResolvedValue({ key: 'MOBL-58', fields: { status: { name: 'Done' }, project: { key: 'MOBL' } } });
+        mockGetIssue.mockResolvedValue({ key: 'MOBL-58', fields: { status: { name: 'Done' }, summary: 'fix', project: { key: 'MOBL' } } });
         const result = await handle({ userPath: '/the-secret', headers: headers({ 'X-GitHub-Event': 'pull_request' }), body: mergedGithubPrBody });
         expect(result).toEqual({ outputKey: 'ok' });
         expect(mockPropose).not.toHaveBeenCalled();
@@ -182,5 +182,31 @@ describe('events/vcsWebhook handle', () => {
         const result = await handle({ userPath: '/the-secret', headers: headers({ 'X-GitHub-Event': 'pull_request' }), body: openedGithubPrBody });
         expect(result).toEqual({ outputKey: 'ok' });
         expect(mockPropose).not.toHaveBeenCalled();
+    });
+
+    it('proposes syncing the issue summary to the merged PR title when it differs', async () => {
+        mockGetIssue.mockResolvedValue({ key: 'MOBL-58', fields: { status: { name: 'In Progress' }, summary: 'Old unrelated title', project: { key: 'MOBL' } } });
+        const body = JSON.stringify({
+            action: 'closed',
+            pull_request: { merged: true, title: 'Fix the real bug (MOBL-58)', body: '', html_url: 'https://github.com/x/y/pull/1', head: { ref: 'fix' } },
+        });
+
+        await handle({ userPath: '/the-secret', headers: headers({ 'X-GitHub-Event': 'pull_request' }), body });
+
+        expect(mockPropose).toHaveBeenCalledWith(expect.objectContaining({
+            action: { type: 'updateIssueSummary', input: { issueKey: 'MOBL-58', summary: 'Fix the real bug', expectedPreviousSummary: 'Old unrelated title' } },
+            target: { kind: 'issue', id: 'MOBL-58' },
+            actor: 'vcs-webhook-github',
+        }));
+    });
+
+    it('does not propose a summary sync when the PR title already matches the issue', async () => {
+        mockGetIssue.mockResolvedValue({ key: 'MOBL-58', fields: { status: { name: 'In Progress' }, summary: 'fix', project: { key: 'MOBL' } } });
+
+        await handle({ userPath: '/the-secret', headers: headers({ 'X-GitHub-Event': 'pull_request' }), body: mergedGithubPrBody });
+
+        expect(mockPropose).not.toHaveBeenCalledWith(expect.objectContaining({
+            action: expect.objectContaining({ type: 'updateIssueSummary' }),
+        }));
     });
 });

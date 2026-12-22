@@ -18,6 +18,7 @@ import * as comment from '../src/actions/comment';
 import * as createIssue from '../src/actions/createIssue';
 import * as assign from '../src/actions/assign';
 import * as setDueDate from '../src/actions/setDueDate';
+import * as updateIssueSummary from '../src/actions/updateIssueSummary';
 import * as linkIssues from '../src/actions/linkIssues';
 import * as editPageSection from '../src/actions/editPageSection';
 import * as createSprint from '../src/actions/createSprint';
@@ -448,6 +449,45 @@ describe('actions/setDueDate', () => {
         mockRequestJira.mockResolvedValueOnce(jsonResponse(200, { fields: { duedate: '2026-12-31' } }));
 
         await expect(setDueDate.invert({ issueKey: 'MOBL-58', previousDueDate: null, newDueDate: '2026-12-25' }))
+            .rejects.toThrow(/has changed since the write/);
+    });
+});
+
+describe('actions/updateIssueSummary', () => {
+    it('reads the previous summary before setting a new one', async () => {
+        mockRequestJira
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { summary: 'Vendor Dashboard' } }))
+            .mockResolvedValueOnce(jsonResponse(204, {}));
+
+        const { inverse } = await updateIssueSummary.execute({ issueKey: 'MOBL-3', summary: 'Extract password rules into a list' });
+
+        expect(inverse).toEqual({ issueKey: 'MOBL-3', previousSummary: 'Vendor Dashboard', newSummary: 'Extract password rules into a list' });
+    });
+
+    it('refuses to write when the current summary no longer matches what the proposal expected', async () => {
+        mockRequestJira.mockResolvedValueOnce(jsonResponse(200, { fields: { summary: 'Someone already renamed this' } }));
+
+        await expect(updateIssueSummary.execute({ issueKey: 'MOBL-3', summary: 'New title', expectedPreviousSummary: 'Vendor Dashboard' }))
+            .rejects.toThrow(/refusing to write stale state/);
+    });
+
+    it('invert restores the previous summary when unchanged since the write', async () => {
+        mockRequestJira
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { summary: 'New title' } }))
+            .mockResolvedValueOnce(jsonResponse(200, { fields: { summary: 'Vendor Dashboard' } }))
+            .mockResolvedValueOnce(jsonResponse(204, {}));
+
+        await updateIssueSummary.invert({ issueKey: 'MOBL-3', previousSummary: 'Vendor Dashboard', newSummary: 'New title' });
+
+        expect(mockRequestJira).toHaveBeenNthCalledWith(3, expect.stringContaining('MOBL-3'), expect.objectContaining({
+            body: JSON.stringify({ fields: { summary: 'Vendor Dashboard' } }),
+        }));
+    });
+
+    it('invert refuses when the summary has changed since the write', async () => {
+        mockRequestJira.mockResolvedValueOnce(jsonResponse(200, { fields: { summary: 'Someone changed this already' } }));
+
+        await expect(updateIssueSummary.invert({ issueKey: 'MOBL-3', previousSummary: 'Vendor Dashboard', newSummary: 'New title' }))
             .rejects.toThrow(/has changed since the write/);
     });
 });

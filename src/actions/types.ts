@@ -10,4 +10,5 @@ export type ActionType =
     | 'setDueDate'
     | 'linkIssues'
     | 'editPageSection'
-    | 'createSprint';
+    | 'createSprint'
+    | 'updateIssueSummary';

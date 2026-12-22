@@ -24,6 +24,8 @@ const REVERSIBILITY: Record<ActionType, ReversibilityLevel> = {
     // Undo only works while the sprint is still "future" (not started) -
     // same conditional-reversibility reasoning as createIssue.
     createSprint: 'medium',
+    // A single-field PUT, unconditionally reversible like setDueDate.
+    updateIssueSummary: 'high',
 };
 
 const BLAST_RADIUS: Record<ActionType, BlastRadiusLevel> = {
@@ -38,6 +40,8 @@ const BLAST_RADIUS: Record<ActionType, BlastRadiusLevel> = {
     // than a single createIssue, but it's additive (nothing existing is
     // touched), so not as high as overwriting a shared document.
     createSprint: 'medium',
+    // One field on one existing issue, same as setDueDate.
+    updateIssueSummary: 'low',
 };
 
 export function reversibilityOf(actionType: ActionType): ReversibilityLevel {

@@ -72,6 +72,7 @@ export async function handle(request: WebTriggerRequestLike): Promise<StaticWebh
             if (await proposeStatusCorrection(issueKey, event, targetStatusNames)) {
                 matchedAny = true;
             }
+            await proposeSummarySync(issueKey, event);
         }
     } else if (event.kind === 'opened') {
         for (const issueKey of issueKeys) {
@@ -187,6 +188,63 @@ async function proposeStatusCorrection(issueKey: string, event: NormalizedVcsEve
     } catch (err) {
         console.log('vcsWebhook: proposeStatusCorrection failed', issueKey, String(err));
         return true;
+    }
+}
+
+// Demo/seed issues and ones created ahead of their PR often carry a title
+// that has nothing to do with what actually landed - a merged PR's own title
+// is the freshest, most specific description of the real work, so it's what
+// the issue's summary should read on merge. Strips the issue key back out
+// first (as a "KEY: " prefix or a "(KEY)"/"[KEY]" suffix - the two
+// conventions this codebase's own PR titles use) so the stored summary
+// doesn't just repeat the issue key.
+function deriveSummaryFromPrTitle(title: string | undefined, issueKey: string): string | null {
+    if (!title) {
+        return null;
+    }
+    const escapedKey = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cleaned = title
+        .replace(new RegExp(`^\\s*${escapedKey}\\s*[:\\-]\\s*`, 'i'), '')
+        .replace(new RegExp(`\\s*[([]\\s*${escapedKey}\\s*[)\\]]\\s*$`, 'i'), '')
+        .trim();
+    return cleaned.length > 0 ? cleaned : null;
+}
+
+// Mirrors proposeStatusCorrection's shape, but for the issue's title instead
+// of its status - a sibling write, not a replacement, so it runs regardless
+// of whether the status actually moved. A no-op when there's nothing to
+// derive, or the issue is already titled that way.
+async function proposeSummarySync(issueKey: string, event: NormalizedVcsEvent): Promise<void> {
+    try {
+        const issue = await getIssue(issueKey);
+        if (!issue) {
+            return;
+        }
+        const derivedSummary = deriveSummaryFromPrTitle(event.title, issueKey);
+        const currentSummary: string = issue.fields?.summary ?? '';
+        if (!derivedSummary || derivedSummary === currentSummary) {
+            return;
+        }
+
+        const now = new Date().toISOString();
+        const sources: Source[] = [
+            { kind: 'issue', id: issueKey, fetchedAt: now },
+            { kind: 'pull-request', id: event.url ?? event.title ?? 'unknown', fetchedAt: now, label: event.title },
+        ];
+
+        const result = await executor.propose({
+            action: {
+                type: 'updateIssueSummary',
+                input: { issueKey, summary: derivedSummary, expectedPreviousSummary: currentSummary },
+            },
+            projectKey: issue.fields.project.key,
+            target: { kind: 'issue', id: issueKey },
+            sources,
+            actor: `vcs-webhook-${event.provider}`,
+        });
+        console.log('vcsWebhook: proposed summary sync', issueKey, result.decision.outcome);
+    } catch (err) {
+        console.log('vcsWebhook: proposeSummarySync failed', issueKey, String(err));
     }
 }
 

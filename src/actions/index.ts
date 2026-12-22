@@ -6,6 +6,7 @@ import * as setDueDate from './setDueDate';
 import * as linkIssues from './linkIssues';
 import * as editPageSection from './editPageSection';
 import * as createSprint from './createSprint';
+import * as updateIssueSummary from './updateIssueSummary';
 
 export type { ActionType } from './types';
 
@@ -17,7 +18,8 @@ export type StoredAction =
     | { type: 'setDueDate'; inverse: setDueDate.SetDueDateInverse }
     | { type: 'linkIssues'; inverse: linkIssues.LinkIssuesInverse }
     | { type: 'editPageSection'; inverse: editPageSection.EditPageSectionInverse }
-    | { type: 'createSprint'; inverse: createSprint.CreateSprintInverse };
+    | { type: 'createSprint'; inverse: createSprint.CreateSprintInverse }
+    | { type: 'updateIssueSummary'; inverse: updateIssueSummary.UpdateIssueSummaryInverse };
 
 export type ProposedAction =
     | { type: 'transitionIssue'; input: transitionIssue.TransitionIssueInput }
@@ -27,7 +29,8 @@ export type ProposedAction =
     | { type: 'setDueDate'; input: setDueDate.SetDueDateInput }
     | { type: 'linkIssues'; input: linkIssues.LinkIssuesInput }
     | { type: 'editPageSection'; input: editPageSection.EditPageSectionInput }
-    | { type: 'createSprint'; input: createSprint.CreateSprintInput };
+    | { type: 'createSprint'; input: createSprint.CreateSprintInput }
+    | { type: 'updateIssueSummary'; input: updateIssueSummary.UpdateIssueSummaryInput };
 
 // Phase 2.3's executor looks up the right module's execute()/invert() by
 // action type (as stored in store/actionLog.ts) instead of switching on it
@@ -51,6 +54,8 @@ export async function executeAction(action: ProposedAction): Promise<{ result?: 
             return editPageSection.execute(action.input);
         case 'createSprint':
             return createSprint.execute(action.input);
+        case 'updateIssueSummary':
+            return updateIssueSummary.execute(action.input);
     }
 }
 
@@ -72,5 +77,7 @@ export async function invertAction(action: StoredAction): Promise<void> {
             return editPageSection.invert(action.inverse);
         case 'createSprint':
             return createSprint.invert(action.inverse);
+        case 'updateIssueSummary':
+            return updateIssueSummary.invert(action.inverse);
     }
 }
