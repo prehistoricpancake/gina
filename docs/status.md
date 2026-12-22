@@ -727,3 +727,29 @@ scoring), never what the write itself actually does.
   comment, createIssue) - each card is now self-explanatory without needing to click
   through to Jira first.
 - 309 tests passing, deployed clean - dev v11.31.0, production v3.15.0.
+
+## Fixed: new approval-queue proposals had no deliberate sort order at all
+
+"The current pull requests aren't showing in the approval queue after i manually merge."
+Root-caused by actually finding the item: merging PR #6 (MOBL-2) genuinely produced a
+`transitionIssue` proposal (confirmed via `forge logs`: "proposed status correction MOBL-2
+propose"), but it was sitting at position 31 of 32 in the queue - `listPendingActions()`
+had no sort at all, returning `scanByPrefix()`'s arbitrary KVS order, unlike
+`listRecentActivity()` right next to it, which already sorts newest-first.
+
+- Added the same newest-first sort to `listPendingActions()`.
+- Added a "Sort by" control (Newest first / Oldest first) to the Approval queue tab itself,
+  since the developer asked for a real sort control, not just a fixed default.
+- Verified live: the MOBL-100 pull request (see below) now appears as the very first card
+  in the queue immediately after creating it, with no scrolling needed.
+
+## Demo pull requests: MOBL-100 (no match -> auto-create fallback, confirmed live)
+
+Added one more PR to `codegeist-sample-project` (`feature/mobl-100-rate-limit-login`,
+base `dev`) for MOBL-100 - a key that doesn't exist in the real MOBL project. Confirmed via
+`forge logs` this correctly took the "no match" fallback path (`proposeNewTaskForPr`) rather
+than a status correction: "proposed new task for unmatched PR MOBL propose" - exactly the
+intended behavior when a PR references a key that isn't real and exactly one project is
+tracked, not a bug.
+
+309 tests passing, deployed clean - dev v11.32.0, production v3.16.0.

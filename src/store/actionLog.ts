@@ -66,6 +66,11 @@ export async function listPendingActions(): Promise<PendingAction[]> {
             pending.push({ actionId: row.key.slice(`${PREFIX}:`.length), entry: latest });
         }
     }
+    // Newest first, same convention as listRecentActivity() below - scanByPrefix()
+    // has no inherent order, so without this a brand-new proposal could land
+    // anywhere in the list, buried under dozens of older ones instead of being
+    // the first thing a reviewer sees.
+    pending.sort((a, b) => (a.entry.at < b.entry.at ? 1 : -1));
     return pending;
 }
 

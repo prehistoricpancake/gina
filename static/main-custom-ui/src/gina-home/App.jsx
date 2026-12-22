@@ -2377,17 +2377,32 @@ function QueueSection({ title, items, decide }) {
     );
 }
 
+const QUEUE_SORTS = {
+    newest: { label: 'Newest first', compare: (a, b) => (a.entry.at < b.entry.at ? 1 : -1) },
+    oldest: { label: 'Oldest first', compare: (a, b) => (a.entry.at > b.entry.at ? 1 : -1) },
+};
+
 function QueueTab({ queue, queueActionMessage, decide }) {
+    const [sort, setSort] = useState('newest');
     if (!queue) {
         return <Spinner size="small" />;
     }
+    const compare = QUEUE_SORTS[sort].compare;
+    const sortedPropose = [...queue.propose].sort(compare);
+    const sortedEscalate = [...queue.escalate].sort(compare);
     return (
         <div style={col(24)}>
             {queueActionMessage && (
                 <SectionMessage appearance="success"><span>{queueActionMessage}</span></SectionMessage>
             )}
-            <QueueSection title="Needs review" items={queue.propose} decide={decide} />
-            <QueueSection title="Escalated" items={queue.escalate} decide={decide} />
+            <div style={row(10, 'center')}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Sort by</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value)} style={selectStyle({ maxWidth: 180 })}>
+                    {Object.entries(QUEUE_SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
+                </select>
+            </div>
+            <QueueSection title="Needs review" items={sortedPropose} decide={decide} />
+            <QueueSection title="Escalated" items={sortedEscalate} decide={decide} />
         </div>
     );
 }
