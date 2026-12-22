@@ -128,7 +128,7 @@ describe('events/vcsWebhook handle', () => {
         const sources = mockPropose.mock.calls[0][0].sources;
         expect(sources).toEqual([
             { kind: 'issue', id: 'MOBL-58', fetchedAt: expect.any(String) },
-            { kind: 'pull-request', id: 'https://github.com/x/y/pull/1', fetchedAt: expect.any(String) },
+            { kind: 'pull-request', id: 'https://github.com/x/y/pull/1', fetchedAt: expect.any(String), label: 'MOBL-58: fix' },
         ]);
     });
 

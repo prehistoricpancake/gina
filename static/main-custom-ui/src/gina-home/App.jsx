@@ -2384,7 +2384,7 @@ function describeAction(entry) {
 function sourceDescriptor(source) {
     if (source.kind === 'pull-request') {
         const isUrl = typeof source.id === 'string' && source.id.startsWith('http');
-        return { label: 'pull request', url: isUrl ? source.id : null, external: true };
+        return { label: source.label ? `PR: ${source.label}` : 'pull request', url: isUrl ? source.id : null, external: true };
     }
     if (source.kind === 'issue') {
         return { label: source.id, path: `/browse/${source.id}` };

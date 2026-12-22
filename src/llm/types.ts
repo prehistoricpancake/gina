@@ -10,6 +10,13 @@ export interface Source {
     kind: 'issue' | 'page' | 'pull-request' | 'graph-object' | 'document';
     id: string;
     fetchedAt: string;
+    // A human-readable description of this specific source, when the id
+    // alone isn't one - an issue key or page id reads fine on its own, but a
+    // pull request's id is a URL, which tells a reviewer nothing about which
+    // PR actually backs the proposal until they click through. Optional so
+    // every other Source kind (and any entry logged before this existed)
+    // keeps working with no label at all.
+    label?: string;
 }
 
 export interface Finding {

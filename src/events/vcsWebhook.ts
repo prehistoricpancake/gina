@@ -122,7 +122,7 @@ async function proposeNewTaskForPr(event: NormalizedVcsEvent): Promise<void> {
             action: { type: 'createIssue', input: { projectKey, issueTypeId, summary, description } },
             projectKey,
             target: { kind: 'project', id: projectKey },
-            sources: [{ kind: 'pull-request', id: event.url ?? event.title ?? 'unknown', fetchedAt: now }],
+            sources: [{ kind: 'pull-request', id: event.url ?? event.title ?? 'unknown', fetchedAt: now, label: event.title }],
             actor: `vcs-webhook-${event.provider}`,
         });
         console.log('vcsWebhook: proposed new task for unmatched PR', projectKey, result.decision.outcome);
@@ -168,7 +168,7 @@ async function proposeStatusCorrection(issueKey: string, event: NormalizedVcsEve
         const now = new Date().toISOString();
         const sources: Source[] = [
             { kind: 'issue', id: issueKey, fetchedAt: now },
-            { kind: 'pull-request', id: event.url ?? event.title ?? 'unknown', fetchedAt: now },
+            { kind: 'pull-request', id: event.url ?? event.title ?? 'unknown', fetchedAt: now, label: event.title },
         ];
 
         const result = await executor.propose({

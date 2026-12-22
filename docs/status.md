@@ -793,3 +793,17 @@ time.
   `tutorialSeen` flag as before, nothing else touched) after this session's testing left
   both showing "already seen."
 - 322 tests passing (9 new), deployed clean - dev v11.40.0, production v3.26.0.
+
+## Pull request evidence now shows the real PR title, not just "pull request"
+
+"Anything from the PRs should be specific, to help move the cards properly." The Approval
+queue's "Based on:" line for a VCS-triggered proposal just said the generic word "pull
+request" - the PR's own title was already being read off the webhook payload at propose
+time, but discarded in favor of its URL (used only as the id/link). Added an optional
+`label` field to `Source` (every other kind's id already reads fine on its own; only
+pull-request's doesn't, since its id is a URL) and populated it with the real PR title at
+all three call sites that create one. The queue card now shows "PR: <real title>" as a
+clickable link to the actual pull request, instead of a bare generic label.
+
+322 tests passing (2 updated for the new field), deployed clean - dev v11.41.0, production
+v3.27.0.

@@ -57,7 +57,7 @@ export async function checkWorkSync(issueKey: string, cloudId: string, actor: st
     const now = new Date().toISOString();
     const sources: Source[] = [
         { kind: 'issue', id: issueKey, fetchedAt: now },
-        { kind: 'pull-request', id: mergedPr.url ?? mergedPr.title ?? 'unknown', fetchedAt: now },
+        { kind: 'pull-request', id: mergedPr.url ?? mergedPr.title ?? 'unknown', fetchedAt: now, label: mergedPr.title },
     ];
 
     const proposeResult = await executor.propose({
