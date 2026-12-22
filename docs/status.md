@@ -704,3 +704,26 @@ opening GitHub. Verified live: the tab renders correctly and the header link jum
   account ID - both persist for as long as the app is installed, not just 24 hours, and the
   distribution form's own help text names AccountID as the textbook example of personal
   data for that question. The correct answer is "Yes," not the form's default "No."
+
+## Approval queue cards now explain what's actually happening, not just policy jargon
+
+"Add more information regarding the lists, so that one knows what is happening after
+looking there." Found the real gap: each pending entry already persisted `input` and
+`sources` (confirmed in executor.ts's propose()), but the queue card only ever showed the
+gate's own `reason` text - which explains why an item needed approval (policy/evidence
+scoring), never what the write itself actually does.
+
+- Added `describeAction(entry)` - a plain sentence per action type built from `entry.input`
+  ("Move MOBL-58 out of \"To Do\" to a new status.", "Comment on MOBL-21: \"...\"", etc.),
+  covering all eight action types.
+- The target (issue/sprint/page) is now a real link, reusing the same `activityLinkFor`
+  helper the Activity feed and post-approval toast already use - was plain text before.
+- Added a "Based on:" line listing every source backing the proposal, each one a real link
+  (a pull request's real URL for VCS-triggered proposals, the issue/page otherwise) -
+  evidence that was already being collected and stored, just never surfaced.
+- Relabeled "Reason:" to "Why it needs approval:" to disambiguate it from the new
+  description line, since both now coexist.
+- Verified live on the dev site across several real action types (transitionIssue,
+  comment, createIssue) - each card is now self-explanatory without needing to click
+  through to Jira first.
+- 309 tests passing, deployed clean - dev v11.31.0, production v3.15.0.

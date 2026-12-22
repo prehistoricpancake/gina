@@ -2260,6 +2260,60 @@ function VcsTab({ webhookInfo, rotateSecret, rotating }) {
     );
 }
 
+// A plain, human sentence for what each action type will actually do, built
+// from the same `input` the executor already persists on every pending
+// entry (see executor.ts's propose()) - the gate's own `reason` text only
+// explains why the item needed approval (policy/evidence reasoning), never
+// what the write itself is, which is the gap this closes.
+function describeAction(entry) {
+    const { actionType, input } = entry ?? {};
+    if (!input) {
+        return null;
+    }
+    switch (actionType) {
+        case 'transitionIssue':
+            return `Move ${input.issueKey}${input.expectedCurrentStatusName ? ` out of "${input.expectedCurrentStatusName}"` : ''} to a new status.`;
+        case 'comment':
+            return `Comment on ${input.issueKey}: "${input.body}"`;
+        case 'createIssue':
+            return `Create a new issue in ${input.projectKey}: "${input.summary}"`;
+        case 'assign':
+            return input.accountId ? `Assign ${input.issueKey} to a team member.` : `Unassign ${input.issueKey}.`;
+        case 'setDueDate':
+            return input.dueDate ? `Set ${input.issueKey}'s due date to ${input.dueDate}.` : `Clear ${input.issueKey}'s due date.`;
+        case 'linkIssues':
+            return `Link ${input.inwardIssueKey} "${input.linkTypeName}" ${input.outwardIssueKey}.`;
+        case 'editPageSection':
+            return `Edit a section of Confluence page ${input.pageId}.`;
+        case 'createSprint':
+            return `Create a new sprint "${input.name}"${input.goal ? ` - goal: "${input.goal}"` : ''}.`;
+        default:
+            return null;
+    }
+}
+
+// Where the evidence for a proposal came from - a pull request, an issue, a
+// Confluence page, the Teamwork Graph, or a document someone uploaded in
+// chat. A pull-request source's id is the real PR URL, so that one gets a
+// real external link; the rest route through the same in-app browse/view
+// links activityLinkFor already uses for consistency.
+function sourceDescriptor(source) {
+    if (source.kind === 'pull-request') {
+        const isUrl = typeof source.id === 'string' && source.id.startsWith('http');
+        return { label: 'pull request', url: isUrl ? source.id : null, external: true };
+    }
+    if (source.kind === 'issue') {
+        return { label: source.id, path: `/browse/${source.id}` };
+    }
+    if (source.kind === 'page') {
+        return { label: `page ${source.id}`, path: `/wiki/pages/viewpage.action?pageId=${source.id}` };
+    }
+    if (source.kind === 'document') {
+        return { label: 'an uploaded document' };
+    }
+    return { label: 'the Teamwork Graph' };
+}
+
 function QueueSection({ title, items, decide }) {
     return (
         <div style={col(12)}>
@@ -2270,24 +2324,53 @@ function QueueSection({ title, items, decide }) {
             {items.length === 0 && <span style={subtleText()}>Nothing here.</span>}
             {items.length > 0 && (
                 <div style={col(8)}>
-                    {items.map((item) => (
-                        <div key={item.actionId} style={cardStyle()}>
-                            <div style={col(8)}>
-                                <span>
-                                    <span style={{ fontWeight: 600 }}>{item.entry.actionType}</span> on {item.entry.target.kind} {item.entry.target.id}
-                                </span>
-                                <span style={subtleText({ fontSize: 13 })}>
-                                    Proposed by {item.entry.actor} at {item.entry.at}
-                                </span>
-                                <span style={subtleText({ fontSize: 13 })}>Reason: {item.entry.reason}</span>
-                                {item.entry.preview && <span style={subtleText({ fontSize: 13 })}>{item.entry.preview}</span>}
-                                <div style={row(8)}>
-                                    <Button appearance="primary" onClick={() => decide(item, 'approve')}>Approve</Button>
-                                    <Button appearance="danger" onClick={() => decide(item, 'reject')}>Reject</Button>
+                    {items.map((item) => {
+                        const description = describeAction(item.entry);
+                        const link = activityLinkFor(item.entry);
+                        return (
+                            <div key={item.actionId} style={cardStyle()}>
+                                <div style={col(8)}>
+                                    <span>
+                                        <span style={{ fontWeight: 600 }}>{item.entry.actionType}</span> on {item.entry.target.kind}{' '}
+                                        {link ? (
+                                            <button onClick={() => router.open(link.path)} style={linkButtonStyle()}>{link.label}</button>
+                                        ) : item.entry.target.id}
+                                    </span>
+                                    {description && <span style={{ fontSize: 14 }}>{description}</span>}
+                                    {item.entry.sources?.length > 0 && (
+                                        <span style={subtleText({ fontSize: 13 })}>
+                                            Based on:{' '}
+                                            {item.entry.sources.map((s, i) => {
+                                                const d = sourceDescriptor(s);
+                                                return (
+                                                    <span key={i}>
+                                                        {i > 0 && ', '}
+                                                        {d.path || d.url ? (
+                                                            <button
+                                                                onClick={() => router.open(d.url ?? d.path)}
+                                                                style={{ ...linkButtonStyle(), fontSize: 13 }}
+                                                            >
+                                                                {d.label}
+                                                            </button>
+                                                        ) : d.label}
+                                                    </span>
+                                                );
+                                            })}
+                                        </span>
+                                    )}
+                                    <span style={subtleText({ fontSize: 13 })}>
+                                        Proposed by {item.entry.actor} at {item.entry.at}
+                                    </span>
+                                    <span style={subtleText({ fontSize: 13 })}>Why it needs approval: {item.entry.reason}</span>
+                                    {item.entry.preview && <span style={subtleText({ fontSize: 13 })}>{item.entry.preview}</span>}
+                                    <div style={row(8)}>
+                                        <Button appearance="primary" onClick={() => decide(item, 'approve')}>Approve</Button>
+                                        <Button appearance="danger" onClick={() => decide(item, 'reject')}>Reject</Button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </div>
