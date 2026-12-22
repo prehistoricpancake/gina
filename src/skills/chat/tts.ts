@@ -9,14 +9,30 @@
 // (`forge variables set --encrypt ELEVENLABS_API_KEY`), read via
 // process.env - it is never sent to, or visible from, the frontend.
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
-const DEFAULT_MODEL_ID = 'eleven_v4';
+// eleven_v4 ("highest quality, emotional range") was the original choice,
+// but a long chat reply's synthesis time can exceed Forge's hard 25-second
+// function execution limit - confirmed live via forge logs showing
+// "Function timed out" on real attempts, which speakText() then silently
+// (and correctly) treats as a failure and falls back to the browser voice.
+// eleven_flash_v2_5 is ElevenLabs' own documented low-latency model
+// (~75ms) - the tradeoff is slightly less expressive audio for synthesis
+// that reliably finishes before the platform kills the function.
+const DEFAULT_MODEL_ID = 'eleven_flash_v2_5';
 
 // Gina speaks with one voice, deliberately - a single female ElevenLabs
 // premade voice (confirmed safe on a free plan; per ElevenLabs' own
 // guidance, Voice Library voices return 402 on a free plan, premade voices
 // don't), not a picker. No alternatives are offered.
+//
+// Was Sarah; switched after developer feedback that it didn't read as warm
+// enough. Bella's own account description - "warm, bright, and
+// professional... a deliberate, rhythmic pace that makes it highly
+// intelligible and engaging for long-form listening" - was confirmed live
+// against the real ElevenLabs /v1/voices response for this account, not
+// assumed from third-party voice-ID mirrors (those gave conflicting
+// descriptions for several voices).
 export const ELEVENLABS_VOICES = [
-    { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah' },
+    { id: 'hpp4J3VqNfWAUOO0d1Us', name: 'Bella' },
 ];
 const DEFAULT_VOICE_ID = ELEVENLABS_VOICES[0].id;
 

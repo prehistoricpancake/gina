@@ -369,6 +369,57 @@ Responding to "expound analytics and add forecasting... different ways of seeing
 - Deployed to development (v10.4.0) and, on request, packaged to the Forge **production** environment (v2.0.0 - production has its own separate version track) - not yet installed on any site; `forge install list` confirms the only live installation remains the development environment on the existing dev site.
 - 6 new tests (2 sprint forecast, 4 compute.ts: backlog forecast x2, contributionByAssignee x2), 285 total passing.
 
+## Swapped the voice: Sarah → Bella (v11.18.0 dev, v3.3.0 prod)
+
+"I don't like the current one but it needs to be of a woman, warm and reassuring."
+Didn't guess from third-party voice-ID mirrors (several disagreed with each other on
+voice descriptions, confirmed while investigating - e.g. Matilda is NOT actually
+described as "warm" on the real account). Instead queried ElevenLabs' own `/v1/voices`
+endpoint directly, live, through a temporary diagnostic added to the already-working
+`textToSpeech` resolver (using the key that's already configured server-side, never
+exposed to me or the frontend), triggered via a real "Read aloud" click in the browser
+on the dev site, then read back via `forge logs`.
+
+- That gave the real, current, authoritative premade-voice list for this account - 20
+  voices with their actual names/genders/descriptions, not assumptions.
+- Sarah's own description ("confident and warm, mature quality and a reassuring,
+  professional tone") is textually the closest match to "warm and reassuring," but the
+  developer has heard her and doesn't like the sound, so she's out regardless of the text.
+- Picked **Bella** (`hpp4J3VqNfWAUOO0d1Us`) from the real candidates - "warm, bright,
+  and professional... a deliberate, rhythmic pace that makes it highly intelligible and
+  engaging for long-form listening," which is also literally what Gina needs this
+  voice for (reading out full chat replies).
+- Removed the temporary diagnostic code afterward - no debug logging ships.
+- Verified live end-to-end after redeploying: a fresh "Read aloud" click produced a
+  fast, successful `textToSpeech: ok, 18448 base64 chars` with Bella's voice ID.
+- 309 tests passing, lint clean, deployed to both environments.
+
+## Fixed: ElevenLabs silently falling back to the robot voice (v11.14.0 dev, v3.2.0 prod)
+
+"The voice feature for read aloud isn't working anymore... falling back to robot voice."
+Root-caused via `forge logs`, not guessed: zero successful `textToSpeech` calls in the
+recent window, but two `Function timed out. Limit of 25.00 seconds` entries at the exact
+times tested. `speakText()` already treats any ElevenLabs failure (including a timeout) as
+"fall back to the browser voice" by design - so the fallback working correctly was exactly
+what was masking the real problem, same pattern as the very first "robotic voice" report
+earlier in this build (that time it was an invalid key; this time it's latency).
+
+- `skills/chat/tts.ts`'s `DEFAULT_MODEL_ID` was `eleven_v4` ("highest quality, emotional
+  range" per ElevenLabs' own docs) - fine for short replies, but a long chat answer's
+  synthesis time can exceed Forge's hard 25-second function execution ceiling, which no
+  amount of code on this side can extend.
+- Switched to `eleven_flash_v2_5`, ElevenLabs' own documented low-latency model (~75ms),
+  confirmed via their current docs (not assumed) since model availability/recommendations
+  change over time. Slightly less expressive audio in exchange for synthesis that reliably
+  finishes before the platform kills the function.
+- 309 tests passing (one updated assertion for the new `model_id`). Deployed clean as a
+  minor bump on both environments - dev v11.13.0 → v11.14.0, production v3.1.0 → v3.2.0,
+  no scope change.
+- Also surfaced while investigating: production genuinely has zero log entries ever -
+  confirms (again) it isn't installed on any site yet, so "prod" in a bug report can't
+  currently mean a live test; worth the developer double-checking which environment they
+  actually tested against.
+
 ## Closed the one real Jira-notification gap: a brand-new issue has no watchers (v11.13.0 dev)
 
 "All things in the queue, whether auto, proposed etc should appear in the notifications for

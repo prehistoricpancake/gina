@@ -52,7 +52,7 @@ describe('skills/chat textToSpeechElevenLabs', () => {
             })
         );
         const [, options] = (global.fetch as jest.Mock).mock.calls[0];
-        expect(JSON.parse(options.body)).toEqual({ text: 'Hello there', model_id: 'eleven_v4' });
+        expect(JSON.parse(options.body)).toEqual({ text: 'Hello there', model_id: 'eleven_flash_v2_5' });
         expect(result).toEqual({ ok: true, audioBase64: expect.any(String), contentType: 'audio/mpeg' });
     });
 
