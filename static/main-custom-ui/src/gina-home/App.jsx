@@ -603,7 +603,7 @@ function BoardPicker({ availableBoards, boardsError, trackedBoardId, onPick }) {
     );
 }
 
-function GetStartedTab({ onStartTour, onViewVcsConnections }) {
+function GetStartedTab({ onStartTour }) {
     const [firstRun, setFirstRun] = useState(null);
     const [availableProjects, setAvailableProjects] = useState(null);
     const [projectsError, setProjectsError] = useState('');
@@ -720,9 +720,8 @@ function GetStartedTab({ onStartTour, onViewVcsConnections }) {
     const hasTrackedProject = firstRun.trackedProjects.length > 0;
     const hasNotesSpace = Boolean(notesSpaceResult?.notesSpaceId);
     const hasTriedGina = Boolean(firstRun.sampleIssue) || tryGinaMessage.startsWith('Cleaned');
-    const hasVcsConnection = Boolean(firstRun.lastWebhookReceivedAt);
-    const stepsDone = [hasTrackedProject, hasNotesSpace, hasVcsConnection, hasTriedGina].filter(Boolean).length;
-    const allStepsDone = stepsDone === 4;
+    const stepsDone = [hasTrackedProject, hasNotesSpace, hasTriedGina].filter(Boolean).length;
+    const allStepsDone = stepsDone === 3;
 
     return (
         <div style={col(24)}>
@@ -755,14 +754,14 @@ function GetStartedTab({ onStartTour, onViewVcsConnections }) {
 
             <div style={col(12)}>
                 <Heading size="small">First-run checklist</Heading>
-                <ChecklistProgress done={stepsDone} total={4} />
+                <ChecklistProgress done={stepsDone} total={3} />
 
                 {allStepsDone && (
                     <SectionMessage appearance="success" title="You're all set">
                         <p style={{ fontSize: 13, margin: 0 }}>
-                            Gina is tracking a project, watching your meeting notes, connected to a code platform,
-                            and you&apos;ve seen her create a real issue. Every compulsory step is done - from
-                            here, try asking a question in Ask Gina.
+                            Gina is tracking a project, watching your meeting notes, and you&apos;ve seen her create
+                            a real issue. From here, try asking a question in Ask Gina, or paste a VCS webhook URL
+                            into a repo&apos;s settings so pull requests move issues on their own.
                         </p>
                     </SectionMessage>
                 )}
@@ -818,25 +817,6 @@ function GetStartedTab({ onStartTour, onViewVcsConnections }) {
                                 onManualSave={() => saveNotesSpace()}
                             />
                             {notesSpaceMessage && <span style={subtleText({ fontSize: 13 })}>{notesSpaceMessage}</span>}
-                        </div>
-                    )}
-                </ChecklistItem>
-
-                <ChecklistItem done={hasVcsConnection} title="Connect a code platform">
-                    {hasVcsConnection ? (
-                        <span style={subtleText({ fontSize: 13 })}>
-                            Connected - Gina last heard from a repository&apos;s webhook on {firstRun.lastWebhookReceivedAt}.
-                        </span>
-                    ) : (
-                        <div style={col(8)}>
-                            <span style={subtleText({ fontSize: 13 })}>
-                                Needed for pull requests to move issue status on their own (GitHub, GitLab, or
-                                Bitbucket Cloud - one connection works for all three). Not required for status,
-                                risk, or meeting-notes features.
-                            </span>
-                            <div style={row(8)}>
-                                <Button onClick={onViewVcsConnections}>Go to VCS connections</Button>
-                            </div>
                         </div>
                     )}
                 </ChecklistItem>
@@ -3186,7 +3166,7 @@ function App() {
                     </TabPanel>
                     <TabPanel>
                         <div style={{ paddingTop: 16 }}>
-                            <GetStartedTab onStartTour={startTour} onViewVcsConnections={() => setSelectedTab(4)} />
+                            <GetStartedTab onStartTour={startTour} />
                         </div>
                     </TabPanel>
                     <TabPanel>
