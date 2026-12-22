@@ -564,4 +564,12 @@ resolver.define('getElevenLabsVoices', async () => {
     return { voices: ELEVENLABS_VOICES, configured: Boolean(process.env.ELEVENLABS_API_KEY) };
 });
 
+// Lets the frontend hide the Developer tools tab (raw diagnostic spikes,
+// not meant for a real production audience) once this app is actually
+// running in production - environmentType comes from Forge itself, so
+// there's nothing to configure per-install.
+resolver.define('getEnvironmentType', async (req) => {
+    return { environmentType: req.context.environmentType };
+});
+
 export const handler = resolver.getDefinitions();

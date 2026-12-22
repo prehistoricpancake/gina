@@ -164,10 +164,10 @@ function preStyle() {
 }
 
 const AGENT_CAPABILITIES = [
-    'Moves issue status on its own as a pull request opens or merges, across GitHub, GitLab and Bitbucket - no one has to drag a card.',
-    'Answers project status and delivery-risk questions, grounded in real Jira data - right here in the Ask Gina tab, by voice or by typing, or from Ask Rovo chat.',
-    'Turns Confluence meeting notes into tracked Jira tasks, and new sprints, on its own.',
-    'Every write it makes still goes through your approval queue first, unless you configure otherwise.',
+    'Moves issue status on her own as a pull request opens or merges, across GitHub, GitLab and Bitbucket - no one has to drag a card.',
+    'Answers project status and delivery-risk questions, grounded in real Jira data - right here in the Ask Gina tab, by voice or by typing.',
+    'Turns Confluence meeting notes into tracked Jira tasks, and new sprints, on her own.',
+    'Every write she makes still goes through your approval queue first, unless you configure otherwise.',
 ];
 
 // Gina's one consistent accent, used only for her own identity mark (here,
@@ -226,14 +226,21 @@ function AppHeading() {
                 <Heading size="large">Gina</Heading>
             </div>
             <p style={subtleText({ margin: 0 })}>
-                Gina is an agent, not just a dashboard - it watches your Jira, Confluence and connected
-                repositories and acts on what it finds, grounded in real data and backed by evidence.
+                Gina is an agent built to keep your project on track, every single time - she watches
+                your Jira, Confluence and connected repositories and acts on what she finds, grounded
+                in real data and backed by evidence.
             </p>
             <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {AGENT_CAPABILITIES.map((line, i) => (
                     <li key={i} style={subtleText({ fontSize: 13 })}>{line}</li>
                 ))}
             </ul>
+            <button
+                onClick={() => router.open('https://github.com/prehistoricpancake/gina/blob/main/docs/user-guide.md')}
+                style={linkButtonStyle()}
+            >
+                User guide - every tab explained, plus troubleshooting
+            </button>
         </div>
     );
 }
@@ -2167,10 +2174,11 @@ function VcsTab({ webhookInfo, rotateSecret, rotating }) {
             <div style={col(4)}>
                 <Heading size="small">GitHub, GitLab and Bitbucket connections</Heading>
                 <p style={subtleText({ margin: 0 })}>
-                    Copy the URL below into a repository's own webhook settings (steps for each platform are
-                    below). Gina moves the referenced issue's status on its own from there, no one has to drag
-                    a card: opening a PR proposes moving a To Do issue to In Progress, and merging it proposes
-                    moving it to Done - both still need your approval in the queue.
+                    One connection works for all three - copy the URL below into a repository's own
+                    webhook settings (steps for each platform are below). Gina moves the referenced
+                    issue's status on its own from there, no one has to drag a card: opening a PR
+                    proposes moving a To Do issue to In Progress, and merging it proposes moving it to
+                    Done - both still need your approval in the queue.
                 </p>
             </div>
             {!webhookInfo && <Spinner size="small" />}
@@ -2658,6 +2666,7 @@ function App() {
     const [selectedTab, setSelectedTab] = useState(0);
     const [tourActive, setTourActive] = useState(false);
     const [tourStep, setTourStep] = useState(0);
+    const [isProduction, setIsProduction] = useState(false);
 
     const loadQueue = () => invoke('getPendingActions').then(setQueue);
     const loadActivity = () => { setActivityLoading(true); return invoke('getActivity').then((r) => { setActivity(r); setActivityLoading(false); }); };
@@ -2668,6 +2677,7 @@ function App() {
         loadQueue();
         loadActivity();
         loadWebhookInfo();
+        invoke('getEnvironmentType').then((r) => setIsProduction(r.environmentType === 'PRODUCTION'));
         invoke('listJiraProjects')
             .then((r) => {
                 setAvailableProjects(r.projects);
@@ -2768,7 +2778,7 @@ function App() {
                         <Tab>VCS connections</Tab>
                         <Tab>Approval queue{queue ? ` (${queue.propose.length + queue.escalate.length})` : ''}</Tab>
                         <Tab>Settings</Tab>
-                        <Tab>Developer tools</Tab>
+                        {!isProduction && <Tab>Developer tools</Tab>}
                     </TabList>
                     <TabPanel>
                         <div style={{ paddingTop: 16 }}>
@@ -2824,27 +2834,29 @@ function App() {
                             <SettingsTab />
                         </div>
                     </TabPanel>
-                    <TabPanel>
-                        <div style={{ paddingTop: 16 }}>
-                            <DevToolsTab
-                                issueKey={issueKey} setIssueKey={setIssueKey}
-                                echoResult={echoResult} devResult={devResult}
-                                runGraphEcho={() => invoke('graphEcho').then(setEchoResult)}
-                                runDevArtifacts={() => invoke('graphDevArtifacts', { issueKey }).then(setDevResult)}
-                                pageId={pageId} setPageId={setPageId} pageResult={pageResult}
-                                runPageSpike={() => invoke('pageSpike', { pageId }).then(setPageResult)}
-                                llmResult={llmResult}
-                                runLlmSpike={() => invoke('llmSpike').then(setLlmResult)}
-                                actionsResult={actionsResult}
-                                runActionsSpike={() => invoke('actionsSpike').then(setActionsResult)}
-                                executorResult={executorResult}
-                                runExecutorSpike={() => invoke('executorSpike').then(setExecutorResult)}
-                                runQueueSeedSpike={() => invoke('queueSeedSpike').then(() => { setQueueActionMessage('Seeded'); loadQueue(); })}
-                                meetingNotesResult={meetingNotesResult}
-                                runMeetingNotesSpike={() => invoke('meetingNotesSetupSpike').then((r) => { setMeetingNotesResult(r); loadQueue(); })}
-                            />
-                        </div>
-                    </TabPanel>
+                    {!isProduction && (
+                        <TabPanel>
+                            <div style={{ paddingTop: 16 }}>
+                                <DevToolsTab
+                                    issueKey={issueKey} setIssueKey={setIssueKey}
+                                    echoResult={echoResult} devResult={devResult}
+                                    runGraphEcho={() => invoke('graphEcho').then(setEchoResult)}
+                                    runDevArtifacts={() => invoke('graphDevArtifacts', { issueKey }).then(setDevResult)}
+                                    pageId={pageId} setPageId={setPageId} pageResult={pageResult}
+                                    runPageSpike={() => invoke('pageSpike', { pageId }).then(setPageResult)}
+                                    llmResult={llmResult}
+                                    runLlmSpike={() => invoke('llmSpike').then(setLlmResult)}
+                                    actionsResult={actionsResult}
+                                    runActionsSpike={() => invoke('actionsSpike').then(setActionsResult)}
+                                    executorResult={executorResult}
+                                    runExecutorSpike={() => invoke('executorSpike').then(setExecutorResult)}
+                                    runQueueSeedSpike={() => invoke('queueSeedSpike').then(() => { setQueueActionMessage('Seeded'); loadQueue(); })}
+                                    meetingNotesResult={meetingNotesResult}
+                                    runMeetingNotesSpike={() => invoke('meetingNotesSetupSpike').then((r) => { setMeetingNotesResult(r); loadQueue(); })}
+                                />
+                            </div>
+                        </TabPanel>
+                    )}
                 </Tabs>
             </div>
             {tourActive && (

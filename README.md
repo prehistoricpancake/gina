@@ -56,6 +56,11 @@ supports it, and keeps every write behind a human approval gate with a full undo
   tab's "read aloud" - the only non-Atlassian network call this app makes, with a graceful
   fallback to the browser's own voice when it isn't configured.
 
+## Using Gina
+
+See [`docs/user-guide.md`](docs/user-guide.md) for a full walkthrough of every tab and
+feature, plus a troubleshooting section for common snags.
+
 ## Getting started
 
 ```bash

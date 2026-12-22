@@ -650,3 +650,26 @@ Responding to "add a richer document upload, like pdf and word" - the chat tab's
 - Works: app installs and renders a Custom UI global page in both Jira and Confluence on the dev site, now with real Atlassian Design System components (tabs, lozenges, badges, section messages), a single consistent teal "Gina" identity mark, and connected/divided layouts in place of a generic repeated-card look; the landing copy explains Gina is an agent and what it does, up front, not tab-gated; a default-first "Ask Gina" chat tab answers real project-status/delivery-risk/work-sync questions through a genuine tool-use loop over the same skills the Rovo agent uses, proactively pulling in delivery risks and the real approval-queue count for open-ended questions, with speech-to-text, developer-confirmed working text-to-speech, and plain-text/Markdown document upload, verified live with real, correct, detailed answers; a guided tour (not a static card grid) walks a new user through the real tabs in context, auto-launched on first open and replayable; a first-run checklist walks a new user through tracking a project, setting a notes space, and trying a real (self-cleaning) sample issue - verified live end to end, including confirming the sample issue was genuinely deleted afterward; Graph queries succeed as the user; the event router reliably catches and de-duplicates Jira issue and Confluence page events; the meeting-notes parser correctly extracts tasks, mentions and decisions from a real page; Gina now reacts automatically (no chat, no polling) to a real merged GitHub PR via its own static web trigger, confirmed end to end on a live repo.
 - Partial: the Graph's curated `jiraWorkItemDevelopmentArtifacts` query returns null edges for issues that mix real VCS links with legacy/synthetic linked-work-items; needs defensive handling, not full trust. The decision parser only knows how to read a decision's `state`, not its text content yet (needs a page with real decision text to verify against). The new VCS webhook's GitLab/Bitbucket Cloud parsing is code-complete and unit-tested but not yet confirmed against a real webhook from either provider - only GitHub has a live round trip. The Ask Gina chat tab's speech-to-text control renders correctly and relies on a standard, broadly-supported Web API, but a real microphone-in round trip hasn't been independently exercised in this session (not something browser automation can confirm) - text-to-speech has been confirmed working by the developer directly. Document upload now also parses PDF (`pdfjs-dist`) and `.docx` (`mammoth`) client-side (see below), but a real file-picker round trip for either format hasn't been independently exercised in this session - the Custom UI iframe is cross-origin, so browser automation can't drive the native file picker (same limitation as the original plain-text upload verification).
 - Cut: relying on `/rest/dev-status/1.0/` for development info (S10 said no); direct real-time Bitbucket PR triggers via a Forge-native Bitbucket `trigger` module in this app (S6 said no — hard platform rule; the new static-webtrigger approach above sidesteps this by never using a Forge Bitbucket scope at all); swapping Claude for an open-source Hugging Face model (developer's explicit decision, see above).
+
+## Developer tools hidden in production, VCS tab simplified then reverted, user guide added
+
+- **Developer tools tab** now hidden automatically whenever Gina detects she's running in a
+  production environment (`context.environmentType === 'PRODUCTION'`, read via a new
+  `getEnvironmentType` resolver - nothing to configure per install). Confirmed live: still
+  shows on the dev site, correctly absent on the production install.
+- **VCS connections tab**: tried consolidating the three platform cards into a single
+  dropdown-picker ("Connect your code platform"), then tried adding a "Go to GitHub/GitLab/
+  Bitbucket" button using `router.open()` - reverted both per developer feedback (a true
+  one-click "connect, pick a repo, done" OAuth flow is a much larger build requiring the
+  developer to register an OAuth app on each platform first, new egress permissions, and a
+  real repo-picker UI; out of scope for today). Back to the original three side-by-side
+  instruction cards, no buttons - the one real connection (a single URL + secret shared by
+  all three providers) is unchanged.
+- **`docs/user-guide.md`** added - a full walkthrough of every tab plus a troubleshooting
+  section (empty project dropdowns, the robotic-voice fallback, issues not reaching a board,
+  webhooks not firing, Jira's own notifications vs Gina's, Confluence context gaps,
+  mismatched project keys in uploaded documents). Linked from the README and, so it's
+  reachable from inside the app itself, as a link in the always-visible header
+  (`AppHeading`) pointing to the doc's GitHub page.
+- 309 tests passing, lint clean. Deployed clean on both environments across these changes;
+  final versions dev v11.26.0, production v3.12.0.
