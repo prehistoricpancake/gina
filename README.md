@@ -42,6 +42,8 @@ supports it, and keeps every write behind a human approval gate with a full undo
 
 ## How it's built
 
+![Gina architecture diagram](docs/assets/architecture-diagram.png)
+
 - **Atlassian Forge**, Custom UI (React) frontend, TypeScript backend.
 - A shared context engine (`src/context/`) reading Jira, Confluence, and the Teamwork Graph,
   feeding every skill the same sourced data.
