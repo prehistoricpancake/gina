@@ -2155,6 +2155,26 @@ function VcsInstructionCard({ title, steps, accent }) {
     );
 }
 
+// The webhook secret is the last path segment of the URL (see
+// gina-home.ts's getVcsWebhookInfo) - shown here with most of it masked out,
+// since this is the one credential in the app that's otherwise displayed in
+// plain text on screen (a screen share, recording, or over-the-shoulder
+// glance would leak it). First/last 4 characters stay visible so a user can
+// still visually confirm the URL changed after rotating the secret; "Copy
+// URL" always copies the real, full value regardless of what's shown here.
+function maskWebhookUrl(url) {
+    const idx = url.lastIndexOf('/');
+    if (idx === -1) {
+        return url;
+    }
+    const base = url.slice(0, idx + 1);
+    const secret = url.slice(idx + 1);
+    if (secret.length <= 8) {
+        return `${base}${'•'.repeat(secret.length)}`;
+    }
+    return `${base}${secret.slice(0, 4)}${'•'.repeat(10)}${secret.slice(-4)}`;
+}
+
 function VcsTab({ webhookInfo, rotateSecret, rotating }) {
     const [copied, setCopied] = useState(false);
     function copyUrl() {
@@ -2182,7 +2202,7 @@ function VcsTab({ webhookInfo, rotateSecret, rotating }) {
             {webhookInfo && (
                 <div style={col(12)}>
                     <div style={row(8)}>
-                        <Textfield value={webhookInfo.url} isReadOnly isMonospaced onFocus={(e) => e.target.select()} />
+                        <Textfield value={maskWebhookUrl(webhookInfo.url)} isReadOnly isMonospaced />
                         <Button onClick={copyUrl}>{copied ? 'Copied' : 'Copy URL'}</Button>
                     </div>
                     <div style={row(8)}>

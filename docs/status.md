@@ -684,3 +684,23 @@ nothing external, nothing that can go stale relative to what judges actually see
 header's "User guide" link now jumps straight to this tab (`setSelectedTab(7)`) instead of
 opening GitHub. Verified live: the tab renders correctly and the header link jumps to it.
 309 tests passing, deployed clean - dev v11.27.0, production v3.13.0.
+
+## Webhook secret partly masked on screen; added PRIVACY.md and TERMS.md for distribution
+
+- The VCS connections tab's webhook URL was shown in full plain text, including its
+  embedded secret (the one credential displayed on screen anywhere in the app) - a screen
+  share or recording would leak it. Added `maskWebhookUrl()`: shows the base URL and the
+  secret's first/last 4 characters, masks the rest. "Copy URL" still copies the real, full
+  value - only the on-screen display changed. Verified live after ruling out what first
+  looked like a caching issue.
+- Confirmed (by reading `store/vcsWebhook.ts`): the webhook secret is a random UUID,
+  generated lazily per installation and stored in that installation's own isolated Forge
+  KVS storage - genuinely unique per install, including between dev and production on the
+  same site, and unaffected by rotating any other install's secret.
+- Added `PRIVACY.md` and `TERMS.md` for the Developer Console distribution form's required
+  Privacy policy field (and optional Terms of service). Checked the actual personal-data
+  question honestly rather than assuming: the action log stores the Atlassian account ID
+  of whoever approves/rejects/undoes each action, and onboarding state is also keyed by
+  account ID - both persist for as long as the app is installed, not just 24 hours, and the
+  distribution form's own help text names AccountID as the textbook example of personal
+  data for that question. The correct answer is "Yes," not the form's default "No."
